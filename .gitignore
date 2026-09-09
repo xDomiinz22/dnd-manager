@@ -9,5 +9,6 @@ shared/dist
 .DS_Store
 .impeccable
 storage
+DEVLOG.md
 .vercel
 graphify-out
