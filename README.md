@@ -9,6 +9,22 @@ App web para gestionar grupos de **Dungeons & Dragons 5e** (sistema Foundry `dnd
 
 ---
 
+## Arquitectura
+
+![Arquitectura de D&D Manager](docs/architecture.svg)
+
+### Flujos
+
+| Flujo                                            | Diagrama                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| Autenticación (email/contraseña y Google)        | [docs/flow-auth.svg](docs/flow-auth.svg)                         |
+| Importar / actualizar ficha de personaje (`.md`) | [docs/flow-character-import.svg](docs/flow-character-import.svg) |
+| Importar journal (`.zip` de Obsidian)            | [docs/flow-journal-import.svg](docs/flow-journal-import.svg)     |
+| Chat en vivo + tiradas de dados 3D               | [docs/flow-chat-dice.svg](docs/flow-chat-dice.svg)               |
+| Música ambiente por grupo                        | [docs/flow-music.svg](docs/flow-music.svg)                       |
+| Combate (iniciativa, turnos, efectos)            | [docs/flow-combat.svg](docs/flow-combat.svg)                     |
+| Mapa de campaña (pines y mapas enlazados)        | [docs/flow-map.svg](docs/flow-map.svg)                           |
+
 ## Stack
 
 Monorepo **pnpm** desplegado como **un solo proyecto en Vercel** (frontend estático + backend serverless bajo el mismo dominio).

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="690" viewBox="0 0 680 690" role="img" aria-labelledby="title desc">
+<title id="title">Flujo de combate</title>
+<desc id="desc">El Master inicia el combate y añade participantes, personajes y enemigos. Cada combatiente tira su propia iniciativa (el Master tira por los NPC) con el mismo motor de dados del chat. lockOrder exige que todos hayan tirado antes de fijar el orden por total descendente. advanceTurn pasa al siguiente combatiente y se repite en cada turno de la ronda; al cerrar una ronda completa hace tick de los efectos activos (concentración, buffs y debuffs temporales), que también se pueden aplicar o quitar a mano en cualquier momento. endCombat borra el encuentro y deja constancia en el chat del grupo.</desc>
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .th { font-size: 14px; font-weight: 500; }
+  .ts { font-size: 12px; font-weight: 400; }
+  .gray-t { fill: #444441; } .gray-s { fill: #5F5E5A; }
+  .purple-t { fill: #3C3489; }
+  .teal-t { fill: #085041; } .teal-s { fill: #0F6E56; }
+  .arr { stroke: #888780; stroke-width: 1.5; fill: none; }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<rect x="110" y="30" width="280" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text class="th gray-t" x="250" y="48" text-anchor="middle" dominant-baseline="central">Master inicia combate</text>
+<text class="ts gray-s" x="250" y="66" text-anchor="middle" dominant-baseline="central">panel de combate del grupo</text>
+
+<line x1="250" y1="90" x2="250" y2="122" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="90" y="126" width="530" height="422" rx="20" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text class="th purple-t" x="355" y="152" text-anchor="middle" dominant-baseline="central">combatService.ts</text>
+
+<rect x="110" y="168" width="280" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th teal-t" x="250" y="186" text-anchor="middle" dominant-baseline="central">startCombat + addParticipants</text>
+<text class="ts teal-s" x="250" y="204" text-anchor="middle" dominant-baseline="central">fichas y enemigos del encuentro</text>
+
+<line x1="250" y1="228" x2="250" y2="254" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="110" y="258" width="280" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th teal-t" x="250" y="276" text-anchor="middle" dominant-baseline="central">rollInitiative</text>
+<text class="ts teal-s" x="250" y="294" text-anchor="middle" dominant-baseline="central">cada combatiente tira su iniciativa</text>
+
+<line x1="250" y1="318" x2="250" y2="344" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="110" y="348" width="280" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th teal-t" x="250" y="366" text-anchor="middle" dominant-baseline="central">lockOrder</text>
+<text class="ts teal-s" x="250" y="384" text-anchor="middle" dominant-baseline="central">exige que todos hayan tirado; ordena</text>
+
+<line x1="250" y1="408" x2="250" y2="434" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="110" y="438" width="280" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text class="th teal-t" x="250" y="456" text-anchor="middle" dominant-baseline="central">advanceTurn</text>
+<text class="ts teal-s" x="250" y="474" text-anchor="middle" dominant-baseline="central">turno del siguiente combatiente</text>
+
+<rect x="440" y="438" width="150" height="56" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text class="th gray-t" x="515" y="456" text-anchor="middle" dominant-baseline="central">Efectos</text>
+<text class="ts gray-s" x="515" y="474" text-anchor="middle" dominant-baseline="central">concentración y buffs</text>
+
+<line x1="394" y1="466" x2="436" y2="466" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+
+<rect x="110" y="504" width="280" height="26" rx="8" fill="none" stroke="#5F5E5A" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="ts gray-s" x="250" y="517" text-anchor="middle" dominant-baseline="central">se repite en cada turno de la ronda</text>
+
+<line x1="250" y1="552" x2="250" y2="578" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="110" y="582" width="280" height="78" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text class="th gray-t" x="250" y="606" text-anchor="middle" dominant-baseline="central">Combate terminado</text>
+<text class="ts gray-s" x="250" y="628" text-anchor="middle" dominant-baseline="central">endCombat borra el encuentro</text>
+<text class="ts gray-s" x="250" y="648" text-anchor="middle" dominant-baseline="central">y postea el evento en el chat</text>
+</svg>
