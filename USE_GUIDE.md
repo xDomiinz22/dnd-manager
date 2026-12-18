@@ -1,82 +1,54 @@
-# Guía de uso — D&D Manager
+# Guía de uso de Umbral
 
-Esta guía explica **qué puedes hacer** en la app y **quién puede hacerlo** — sin entrar en cómo está construido por dentro (para eso está el [README](README.md)). Pensada tanto para quien lleva la partida (**Master**) como para quien juega (**Jugador/miembro**).
+## Empezar
 
----
+1. Regístrate con tu correo y contraseña. Si aparece el botón de Google también puedes acceder con esa cuenta.
+2. En **Inicio**, elige **Crear grupo** si vas a dirigir una campaña o **Unirse con código** si te han invitado. Puedes participar en varios grupos con distintos roles.
+3. Usa **Grupos** para buscar una mesa y **Mis personajes** para abrir tus fichas o ir directamente al diario de cada personaje.
+4. El botón del sol o de la luna cambia el tema. Abre tu avatar para consultar tu cuenta o cerrar sesión.
 
-## Primeros pasos
+Dentro de cada grupo encontrarás una segunda barra con el diario, los mapas, la música, los enemigos y el chat. Esa barra sigue a mano mientras consultas una ficha.
 
-- **Regístrate** con email y contraseña, o entra directamente con tu cuenta de **Google** (botón de Google en login/registro) — no hace falta elegir contraseña si usas Google.
-- **Crea un grupo** para tu partida (te conviertes automáticamente en su **Master**) o **únete a uno existente** con el código de invitación que te pase el Master.
-- Desde "Grupos" ves todos los grupos en los que participas, seas Master o jugador.
+## Organizar el grupo
 
-## Roles: Master vs. Jugador
+Quien crea el grupo recibe el rol de **máster**. En **Invitar** se puede copiar el código del grupo. Si el máster lo regenera, el código anterior deja de funcionar.
 
-- **Master**: la persona que crea el grupo. Gestiona miembros, sube el material de la partida (fichas, mapas, música) y tiene control total sobre el grupo.
-- **Jugador**: cualquier otro miembro. Ve el material del grupo, gestiona su(s) propio(s) personaje(s) y participa en el chat/música según los permisos que el Master le dé.
+En **Miembros**, abre el menú de una persona para cambiar sus permisos. El máster puede conceder solo la gestión de música o dar permisos de máster, que también permiten consultar todas las fichas. Puede expulsar a un miembro. Si quieres dejar el grupo, abre el menú junto a tu nombre y elige **Salir**. Quien creó el grupo conserva su puesto.
 
-El Master puede delegar algunos permisos concretos a jugadores (por ejemplo, gestionar la música — ver más abajo). El resto de acciones "de Master" no se pueden delegar.
+## Preparar y consultar las fichas
 
----
+- El máster elige **Importar ficha**, asigna un dueño y arrastra o selecciona el archivo `.md` exportado desde Foundry VTT. Puede actualizar una ficha con otro archivo. Al borrar un personaje también se eliminan sus imágenes y su diario personal.
+- El dueño y el máster ven la ficha completa. El resto del grupo solo ve el nombre y el retrato. El botón de cámara permite añadir varias imágenes y elegir el retrato principal.
+- Pulsa los puntos de golpe para editar el valor actual. Puedes ajustar los espacios de conjuro sin volver a importar la ficha. **Descanso** en la página del grupo permite al máster restaurar los puntos de golpe de todo el grupo.
+- Para encontrar un objeto, rasgo o conjuro, usa **Buscar en la ficha**. Al elegir otra sección se limpia la búsqueda.
+- En **Mis personajes**, el botón de copia permite duplicar un personaje en otro grupo.
 
-## Grupos
+## Tomar notas
 
-- **Cualquier miembro** puede ver el detalle del grupo: nombre, lista de miembros, y accesos a fichas/diario/mapa/música.
-- **El Master** puede:
-  - Regenerar el código de invitación (invalida el anterior).
-  - Expulsar a un miembro.
-  - Elegir el color de los dados 3D del grupo (ver "Chat y dados" más abajo).
-- **Cualquier jugador** puede salir del grupo por su cuenta cuando quiera.
+Abre **Diario** en la barra del grupo para compartir notas o **Diario personal** en la ficha para escribir sobre ese personaje. Todos los miembros pueden crear, editar y borrar páginas del diario compartido. Al diario personal acceden el dueño y el máster.
 
-## Fichas de personaje
+El diario muestra la primera página disponible. Usa **Nueva página** para empezar y escribe en Markdown. Enlaza otra nota con `[[Título de la página]]`. El índice permite buscar por título y al final de cada página aparecen las referencias desde otras notas. En móvil, pulsa **Índice de páginas** para desplegarlo.
 
-- Las fichas se importan desde el `.md` que exporta Foundry VTT (arrastra el archivo o selecciónalo — no hace falta copiar/pegar texto).
-- **Quién ve qué**:
-  - El **dueño del personaje** y el **Master** ven la ficha completa (stats, inventario, conjuros, biografía...).
-  - **Otros jugadores** solo ven el nombre y el retrato — útil para no destripar secretos del personaje de otro.
-- **Editar sobre la marcha**: los puntos de golpe (PG) actuales y los huecos de conjuro gastados/máximos se pueden ajustar directamente desde la ficha durante la sesión (dueño o Master), sin tener que reimportar nada.
-- **Imágenes**: puedes subir varias fotos/atuendos a la galería de un personaje y elegir cuál es el retrato principal.
-- **Duplicar un personaje** a otro grupo (útil si juegas la misma ficha en varias mesas).
-- **Borrar un personaje**: solo el Master puede hacerlo (ni siquiera el propio dueño), y pide confirmación explícita porque no se puede deshacer.
+El máster puede importar una colección de Obsidian desde un archivo `.zip`, incluidas las imágenes. **La importación sustituye el diario compartido completo.** Guarda una copia de lo que quieras conservar.
 
-## Diario de grupo y diario personal
+## Explorar mapas
 
-- Cada grupo tiene un **diario compartido** (visible para todos los miembros) y cada personaje puede tener su propio **diario personal**.
-- **Importar un vault de Obsidian** (`.zip`) reemplaza por completo el diario de grupo — solo el Master puede hacerlo, y se pide confirmación porque es destructivo.
-- **Crear, editar y borrar páginas** del diario de grupo está abierto a cualquier miembro (no solo al Master) — es un espacio colaborativo de notas de la partida. El diario personal de un personaje solo lo edita su dueño o el Master.
-- Las páginas soportan **enlaces internos** (`[[Título de otra página]]`) que se navegan con un click, e imágenes embebidas.
-- Un buscador en el panel lateral filtra las secciones (títulos de página) del árbol, sin tener que desplegar todo a mano.
+El primer mapa que sube el máster se convierte en el mapa del mundo. Los demás se pueden organizar por continente. Arrastra para desplazarte y usa la rueda, el gesto de pellizco o los botones de zoom para acercarte.
 
-## Mapa de campaña
+Con **Añadir pin**, el máster marca un lugar y puede enlazarlo con una página del diario o con otro mapa. Pulsa un pin para visitar esos enlaces. Si sustituyes la imagen del mapa, usa las mismas dimensiones para conservar la posición de los pines.
 
-- Un grupo puede tener **varios mapas**: el primero que se sube se convierte automáticamente en el **mapa del Mundo** (siempre fijo arriba del panel), y se pueden añadir tantos mapas de zona/ciudad como haga falta, organizados por **continente** en el panel lateral.
-- **Subir y editar mapas** (imagen, título, continente, borrar) es solo del Master. **Ver el mapa y moverte por él** (arrastrar, hacer zoom) está abierto a cualquier miembro.
-- El Master puede colocar **pines** sobre el mapa con un título, y enlazarlos opcionalmente a:
-  - una página del diario de grupo (para "leer más" sobre ese lugar), y/o
-  - **otro mapa del grupo** — al hacer click en el pin aparece un enlace "Ir a [mapa] →" que te lleva directamente a ese mapa de zona.
-- Si reemplazas la imagen de un mapa ya existente, tiene que medir exactamente lo mismo que la anterior (así los pines no se descuadran).
+## Escuchar música
 
-## Música ambiente
+Elige una lista o busca en todas las canciones. La música de YouTube sigue sonando en la barra inferior al cambiar de página. Para añadir una canción a tu cola personal, pulsa el botón de cola o deslízala hacia la derecha.
 
-- Cada grupo puede tener varias **listas de reproducción** (p. ej. "Taberna", "Combate") con canciones de YouTube (solo se oye el audio).
-- Por defecto solo el **Master** gestiona la música, pero puede **dar permiso a jugadores concretos** para crear listas y añadir/editar/borrar/reordenar canciones.
-- Una lista se puede marcar como **"abierta"**: en ese caso, cualquier miembro puede añadirle canciones aunque no tenga el permiso general — y puede borrar las que él mismo añadió.
-- Controles disponibles para quien esté escuchando: reproducir/pausar, siguiente/anterior, aleatorio, repetir una canción, buscador de canciones (general o por lista), mover una canción a otra lista, reordenar arrastrando, y una cola personal **"reproducir después"** (deslizando una canción hacia la derecha) que solo tú ves y no se guarda para nadie más.
-- Hay atajos de teclado mientras escuchas (espacio para pausar, flechas para avanzar/retroceder o cambiar de canción, arriba/abajo para el volumen, M para silenciar).
-- La música sigue sonando en una barra inferior aunque navegues a otra página del grupo.
+El máster y las personas con permiso de música pueden crear listas, editar canciones, moverlas entre listas y ordenar las pistas arrastrándolas. En las listas abiertas, cualquier miembro puede añadir canciones y borrar las que haya añadido.
 
-## Chat en vivo y tiradas de dados
+Durante la reproducción puedes usar la barra espaciadora para pausar, las flechas para desplazarte o ajustar el volumen y la tecla M para silenciar.
 
-- El **Master** inicia una "sesión" de chat cuando empieza a jugar, y la termina cuando acaba — mientras está activa, cualquier miembro puede escribir mensajes y tirar dados. Al terminar la sesión, la conversación se borra (es un chat de la sesión, no un historial permanente); si quieres guardarla, usa el botón **"Descargar"** antes de cerrarla.
-- **Tirar dados**: desde el menú de tiradas (fórmula tipo `1d20+5`, o las acciones ya calculadas de tu ficha — ataques, salvaciones, habilidades) se lanzan dados 3D físicos en pantalla, y el resultado se publica automáticamente en el chat para que lo vea todo el grupo.
-- Solo puedes tirar en nombre de tu propio personaje (o el Master en nombre de cualquiera).
-- El Master puede elegir el **color de los dados** del grupo desde el detalle del grupo, para que combinen con el tono de la partida.
+## Jugar y dirigir el combate
 
----
-
-## Algunos consejos
-
-- Si vas a reemplazar la imagen de un mapa, exporta desde el mismo lienzo/tamaño que la anterior — si mide distinto, la app te avisará y no la dejará subir hasta que coincida.
-- El chat de sesión es efímero a propósito: descarga la conversación antes de "Finalizar sesión" si quieres conservarla.
-- Si un jugador no ve la ficha completa de otro, es el comportamiento esperado (no un fallo) — solo el dueño y el Master ven todos los detalles.
-- Delegar permisos (música, o en el futuro otros) es una buena forma de repartir tareas de mesa sin dar acceso total de Master.
+1. El máster prepara los adversarios en **Enemigos** con **Crear enemigo** o **Importar .md**. Puede buscarlos por nombre. Los jugadores solo ven los datos públicos.
+2. En **Chat y dados**, el máster pulsa **Iniciar partida**. En móvil el botón se llama **Chat**. Todos los miembros pueden escribir y ver las tiradas.
+3. Tira desde tu ficha o elige una acción en el chat. Puedes ajustar la fórmula de una tirada, por ejemplo `1d20+5`. Cada jugador tira por sus propios personajes. El máster puede tirar por cualquiera y elegir el color en **Dados 3D**.
+4. Con **Iniciar combate** el máster selecciona participantes, indica cuántos enemigos hay de cada tipo y empieza el encuentro. Una vez tirada la iniciativa, fija el orden y avanza los turnos.
+5. Pulsa **Descargar** antes de cerrar la partida si quieres conservar la conversación. **Al finalizar la sesión se borran los mensajes.**

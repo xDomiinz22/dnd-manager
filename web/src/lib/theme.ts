@@ -1,18 +1,19 @@
 export type Theme = "light" | "dark";
 const STORAGE_KEY = "theme";
 
-/** Preferencia explícita del usuario, si la hay — null = sigue al sistema. */
+/** Preferencia explícita del usuario, si la hay — null = tema inicial de Umbral. */
 export function getStoredTheme(): Theme | null {
-  const value = window.localStorage.getItem(STORAGE_KEY);
-  return value === "light" || value === "dark" ? value : null;
-}
-
-export function getSystemTheme(): Theme {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    return value === "light" || value === "dark" ? value : null;
+  } catch {
+    const current = document.documentElement.dataset.theme;
+    return current === "light" || current === "dark" ? current : null;
+  }
 }
 
 export function getEffectiveTheme(): Theme {
-  return getStoredTheme() ?? getSystemTheme();
+  return getStoredTheme() ?? "dark";
 }
 
 /** Aplica el tema al documento (ver index.css: :root[data-theme], y el script
@@ -22,6 +23,10 @@ export function applyTheme(theme: Theme): void {
 }
 
 export function setStoredTheme(theme: Theme): void {
-  window.localStorage.setItem(STORAGE_KEY, theme);
   applyTheme(theme);
+  try {
+    window.localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Si se bloquea el almacenamiento, el tema dura hasta recargar la página.
+  }
 }

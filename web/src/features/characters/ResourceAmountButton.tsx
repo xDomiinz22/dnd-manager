@@ -45,7 +45,7 @@ export function ResourceAmountButton({
         }}
         aria-label="Puntos a gastar"
         title={`Elige cuánto gastar (entre ${action.min} y ${action.max})`}
-        className="w-14 rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-xs text-ink outline-none focus:border-oxblood"
+        className="w-14 rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
       />
     </span>
   );

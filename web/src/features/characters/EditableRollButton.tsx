@@ -1,8 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
-import type { AnimatedIconHandle } from "../../components/icons/types";
-import PenIcon from "../../components/icons/pen-icon";
-import SaveIcon from "../../components/icons/save-icon";
-import ArrowBackUpIcon from "../../components/icons/arrow-back-up-icon";
+import { Dices, Pencil, Save, Undo2 } from "lucide";
+import { Icon } from "../../components/ui/Icon";
+import { useState, type ReactNode } from "react";
 
 /**
  * Envuelve cualquier botón de tirada (ataque/daño/curación, ya sea fijo o
@@ -30,10 +28,10 @@ export function EditableRollButton({
   formula: string;
   onRoll: (formula: string) => void;
   renderButton: (formula: string, onClick: () => void) => ReactNode;
-  /** Persiste `formula` en el servidor — pinta el icono de guardar (SaveIcon) durante la edición. */
+  /** Persiste `formula` en el servidor — pinta el icono de guardar durante la edición. */
   onSave?: (formula: string) => void;
   /** Borra cualquier override guardado y vuelve al cálculo automático — el
-   * icono de deshacer (ArrowBackUpIcon) está siempre visible cuando esta prop
+   * icono de deshacer está siempre visible cuando esta prop
    * está presente (idempotente, no hace falta saber si hay algo guardado
    * ahora mismo). */
   onClearSaved?: () => void;
@@ -48,9 +46,6 @@ export function EditableRollButton({
   const [showExtraDice, setShowExtraDice] = useState(false);
   const [extraDiceValue, setExtraDiceValue] = useState("");
   const effectiveFormula = override ?? formula;
-  const editIconRef = useRef<AnimatedIconHandle>(null);
-  const saveIconRef = useRef<AnimatedIconHandle>(null);
-  const resetIconRef = useRef<AnimatedIconHandle>(null);
 
   function handleReset() {
     setOverride(null);
@@ -79,12 +74,12 @@ export function EditableRollButton({
           onKeyDown={(e) => e.key === "Enter" && setIsEditing(false)}
           autoFocus
           aria-label="Fórmula de la tirada"
-          className="w-28 rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-xs text-ink outline-none focus:border-oxblood"
+          className="w-28 rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
         />
         <button
           type="button"
           onClick={() => setIsEditing(false)}
-          className="text-xs text-oxblood hover:underline"
+          className="text-xs text-accent hover:underline"
         >
           OK
         </button>
@@ -92,15 +87,14 @@ export function EditableRollButton({
           <button
             type="button"
             onClick={() => {
-              saveIconRef.current?.startAnimation();
               onSave(effectiveFormula);
               setIsEditing(false);
             }}
-            className="text-ink-muted hover:text-oxblood"
+            className="text-ink-muted hover:text-accent"
             aria-label="Guardar esta fórmula"
             title="Guardar esta fórmula — se usará siempre a partir de ahora"
           >
-            <SaveIcon ref={saveIconRef} size={13} />
+            <Icon icon={Save} size={13} />
           </button>
         )}
       </span>
@@ -113,36 +107,32 @@ export function EditableRollButton({
       <button
         type="button"
         onClick={() => {
-          editIconRef.current?.startAnimation();
           setIsEditing(true);
         }}
-        className="px-0.5 text-ink-muted hover:text-oxblood"
+        className="px-0.5 text-ink-muted hover:text-accent"
         aria-label="Editar fórmula a mano"
         title="Editar la fórmula a mano (p.ej. si la descripción dice algo distinto)"
       >
-        <PenIcon ref={editIconRef} size={13} />
+        <Icon icon={Pencil} size={13} />
       </button>
       <button
         type="button"
         onClick={() => setShowExtraDice(true)}
-        className="px-0.5 text-[0.7rem] text-ink-muted hover:text-oxblood"
+        className="px-0.5 text-[0.7rem] text-ink-muted hover:text-accent"
         aria-label="Aplicar dados extra"
         title="Aplicar dados extra (mejora o desmejora)"
       >
-        🎲±
+        <Icon icon={Dices} size={16} className="inline" /> ±
       </button>
       {(override !== null || onClearSaved) && (
         <button
           type="button"
-          onClick={() => {
-            resetIconRef.current?.startAnimation();
-            handleReset();
-          }}
-          className="px-0.5 text-ink-muted hover:text-oxblood"
+          onClick={handleReset}
+          className="px-0.5 text-ink-muted hover:text-accent"
           aria-label="Volver al cálculo automático"
           title="Descartar la fórmula manual y volver al cálculo automático"
         >
-          <ArrowBackUpIcon ref={resetIconRef} size={13} />
+          <Icon icon={Undo2} size={13} />
         </button>
       )}
 
@@ -158,9 +148,9 @@ export function EditableRollButton({
             aria-label="Aplicar dados extra"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.key === "Escape" && setShowExtraDice(false)}
-            className="mx-4 w-full max-w-xs rounded-sm border border-rule bg-parchment-panel p-4 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.4)]"
+            className="mx-4 w-full max-w-xs rounded-sm border border-rule bg-surface p-4 shadow-[0_8px_24px_-6px_rgba(0,0,0,0.4)]"
           >
-            <p className="mb-2 text-xs font-semibold text-oxblood">Dados extra</p>
+            <p className="mb-2 text-xs font-semibold text-accent">Dados extra</p>
             <p className="mb-2 text-[0.7rem] text-ink-muted">
               Mejora o desmejora a sumar a «{effectiveFormula}» — p.ej. <code>1d4</code> o{" "}
               <code>-1d4</code>.
@@ -173,7 +163,7 @@ export function EditableRollButton({
               autoFocus
               placeholder="p.ej. 1d4 o -1d4"
               aria-label="Dados extra a aplicar"
-              className="mb-3 w-full rounded-sm border border-rule-strong bg-parchment px-2 py-1 text-xs text-ink outline-none focus:border-oxblood"
+              className="mb-3 w-full rounded-sm border border-rule-strong bg-canvas px-2 py-1 text-xs text-ink outline-none focus:border-accent"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -186,7 +176,7 @@ export function EditableRollButton({
               <button
                 type="button"
                 onClick={handleApplyExtraDice}
-                className="text-xs font-semibold text-oxblood hover:underline"
+                className="text-xs font-semibold text-accent hover:underline"
               >
                 Aplicar
               </button>

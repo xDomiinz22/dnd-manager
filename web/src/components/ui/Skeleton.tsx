@@ -1,7 +1,5 @@
 export function Skeleton({ className = "" }: { className?: string }) {
-  return (
-    <div className={`animate-pulse rounded-sm bg-parchment-deep ${className}`} aria-hidden="true" />
-  );
+  return <div className={`animate-pulse rounded-sm bg-layer ${className}`} aria-hidden="true" />;
 }
 
 export function SkeletonText({
@@ -22,10 +20,7 @@ export function SkeletonText({
 
 export function SkeletonRow({ className = "" }: { className?: string }) {
   return (
-    <div
-      className={`rounded-sm border border-rule bg-parchment-panel p-4 ${className}`}
-      aria-hidden="true"
-    >
+    <div className={`rounded-sm border border-rule bg-surface p-4 ${className}`} aria-hidden="true">
       <div className="flex items-center gap-4">
         <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2">

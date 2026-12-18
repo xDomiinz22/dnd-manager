@@ -25,7 +25,7 @@ export function MiniPlayerBar() {
   const visible = !!player.currentTrack && !!player.groupId;
 
   // Publica la altura real de la barra en una variable CSS: otros elementos
-  // fijos al fondo (FAB de chat, de cola de reproducción) la usan para no
+  // fijos al fondo, como la cola de reproducción, la usan para no
   // taparse con la barra en vez de asumir una altura fija que no encajaba
   // con el alto real (variable según se envuelvan o no los controles).
   useEffect(() => {
@@ -55,7 +55,7 @@ export function MiniPlayerBar() {
   return (
     <div
       ref={barRef}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-parchment-panel shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.15)]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-surface shadow-[0_-4px_16px_-4px_rgba(0,0,0,0.15)]"
     >
       <div className="mx-auto max-w-2xl px-4 py-2 sm:py-3">
         <div className="mb-1.5 flex items-center gap-2">
@@ -65,7 +65,7 @@ export function MiniPlayerBar() {
           />
           <Link
             to={`/groups/${player.groupId}/music`}
-            className="shrink-0 rounded-sm border border-rule px-3 py-1.5 text-xs text-ink transition-colors hover:border-rule-strong hover:bg-parchment-deep hover:text-ink"
+            className="shrink-0 rounded-sm border border-rule px-3 py-1.5 text-xs text-ink transition-colors hover:border-rule-strong hover:bg-layer hover:text-ink"
           >
             Música ambiente
           </Link>
@@ -79,8 +79,8 @@ export function MiniPlayerBar() {
             max={player.duration || 0}
             value={player.currentTime}
             onChange={(e) => player.seekTo(Number(e.target.value))}
-            aria-label="Posición en el track"
-            className="h-1 w-full flex-1 accent-oxblood"
+            aria-label="Posición en la canción"
+            className="h-1 w-full flex-1 accent-accent"
           />
           <span className="w-9 shrink-0 tabular-nums">{formatTime(player.duration)}</span>
         </div>

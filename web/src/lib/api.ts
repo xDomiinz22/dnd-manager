@@ -34,10 +34,22 @@ export function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
 async function parseResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `Request failed: ${res.status}`);
+    throw new ApiError(
+      body?.error?.message ?? `No se pudo completar la solicitud (${res.status}).`,
+      body?.error?.code,
+    );
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

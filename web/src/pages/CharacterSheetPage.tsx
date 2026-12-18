@@ -34,9 +34,26 @@ import { CharacterImageManager } from "../components/character/CharacterImageMan
 import { ItemDetailModal } from "../components/character/ItemDetailModal";
 import { SkeletonPage } from "../components/ui/Skeleton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
-import XIcon from "../components/icons/x-icon";
 import { MorphIcon } from "morphicons/react";
-import { Plus, Minus } from "lucide";
+import {
+  BookOpen,
+  Check,
+  Dices,
+  Eye,
+  Footprints,
+  Heart,
+  Medal,
+  Minus,
+  Pencil,
+  Plus,
+  Search,
+  Shield,
+  Star,
+  X,
+  type IconNode,
+} from "lucide";
+import { Icon } from "../components/ui/Icon";
+import { normalizeSearch } from "../lib/text";
 import {
   ABILITY_FULL_LABELS,
   ABILITY_LABELS,
@@ -74,20 +91,7 @@ const SEARCH_CATEGORY_LABELS: Record<string, string> = {
   race: "Especie",
   background: "Trasfondo",
 };
-// Marcas diacríticas combinantes (acentos sueltos tras normalize("NFD")) —
-// para que "pocion" encuentre "Poción" y viceversa.
-const DIACRITICS_REGEX = /[̀-ͯ]/g;
-function normalizeSearch(text: string): string {
-  return text.toLowerCase().normalize("NFD").replace(DIACRITICS_REGEX, "");
-}
-const TABS = [
-  "Details",
-  "Skills & Tools",
-  "Inventory",
-  "Features",
-  "Spellbook",
-  "Biography",
-] as const;
+const TABS = ["Resumen", "Habilidades", "Inventario", "Rasgos", "Conjuros", "Biografía"] as const;
 type Tab = (typeof TABS)[number];
 
 export function CharacterSheetPage() {
@@ -96,17 +100,13 @@ export function CharacterSheetPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-4xl px-6 py-10">
+      <div className="page page-narrow">
         <SkeletonPage rows={4} />
       </div>
     );
   }
   if (isError) {
-    return (
-      <div className="mx-auto max-w-4xl px-6 py-10 text-oxblood-dark">
-        {(error as Error).message}
-      </div>
-    );
+    return <div className="page page-narrow text-danger">{(error as Error).message}</div>;
   }
   if (!data) return null;
 
@@ -116,7 +116,7 @@ export function CharacterSheetPage() {
         <div className="flex justify-center">
           <PortraitCircle url={data.character.portraitUrl} name={data.character.name} size={128} />
         </div>
-        <h1 className="mt-4 font-display text-xl tracking-wide text-oxblood">
+        <h1 className="mt-4 font-display text-xl tracking-wide text-accent">
           {data.character.name}
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
@@ -130,8 +130,7 @@ export function CharacterSheetPage() {
 }
 
 function FullCharacterSheet({ character }: { character: CharacterFull }) {
-  const [tab, setTab] = useState<Tab>("Details");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>("Resumen");
   const [query, setQuery] = useState("");
   const system = (character.rawSystem ?? {}) as Record<string, any>;
   const details = system.details ?? {};
@@ -155,7 +154,7 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
 
   async function handleRoll(label: string, formula: string) {
     if (!canRoll) {
-      toast.error("Inicia una sesión de chat para poder tirar dados.");
+      toast.error("Las tiradas se activan al iniciar la partida en el chat.");
       return;
     }
     // La física de los dados 3D decide el resultado real en este mismo
@@ -187,125 +186,120 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
       : `${character.className ?? "Sin clase"} ${character.level}`;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      {/* Cabecera hero */}
-      <div className="mb-6 flex flex-col items-center gap-4 rounded-sm border border-rule bg-parchment-panel p-6 shadow-[inset_0_0_28px_-6px_rgb(from_var(--color-oxblood)_r_g_b/0.22)] sm:flex-row sm:items-start">
-        <div className="flex flex-col items-center">
-          <PortraitCircle url={character.portraitUrl} name={character.name} size={112} />
-          <CharacterImageManager
-            characterId={character.id}
-            portraitAssetId={character.portraitAssetId}
-          />
-        </div>
-        <div className="flex-1 text-center sm:text-left">
-          <h1 className="font-display text-2xl tracking-wide text-oxblood">{character.name}</h1>
-          <p className="text-ink">
-            {classLine}
-            {character.subclassName ? ` · ${character.subclassName}` : ""}
-          </p>
-          <p className="text-sm text-ink-muted">{character.species ?? "Especie desconocida"}</p>
-          <Link
-            to={`/characters/${character.id}/journal`}
-            className="mt-1 inline-block text-sm text-oxblood hover:underline"
-          >
-            Diario personal →
-          </Link>
-
-          <div className="mt-4 grid grid-cols-3 gap-3 text-center sm:grid-cols-6">
-            <Stat label="Nivel" value={String(character.level)} />
-            <Stat label="CA" value={ac != null ? String(ac) : "—"} />
-            <HpStat characterId={character.id} current={character.currentHp} max={hpMax} />
-            <Stat label="Velocidad" value={speed} />
-            <Stat label="Bono" value={formatModifier(character.derived.proficiencyBonus)} />
-            <Stat label="Perc. pasiva" value={String(character.derived.passivePerception)} />
+    <div className="page page-narrow">
+      <div className="sheet-header panel">
+        <div className="sheet-identity">
+          <div className="relative shrink-0">
+            <PortraitCircle
+              url={character.portraitUrl}
+              name={character.name}
+              sizeClassName="size-20 sm:size-24"
+            />
+            <CharacterImageManager
+              characterId={character.id}
+              portraitAssetId={character.portraitAssetId}
+            />
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">{character.species ?? "Personaje"}</p>
+            <h1 className="mt-1 mb-1.5 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+              {character.name}
+            </h1>
+            <p className="text-sm text-ink-muted">
+              {classLine}
+              {character.subclassName ? ` · ${character.subclassName}` : ""}
+            </p>
+          </div>
+          <Link to={`/characters/${character.id}/journal`} className="btn btn-ghost">
+            <Icon icon={BookOpen} size={16} />
+            Diario personal
+          </Link>
+        </div>
+        <div className="sheet-stats">
+          <HpStat characterId={character.id} current={character.currentHp} max={hpMax} />
+          <Stat icon={Shield} label="CA" value={ac != null ? String(ac) : "—"} />
+          <Stat icon={Star} label="Nivel" value={String(character.level)} />
+          <Stat icon={Footprints} label="Velocidad" value={speed} />
+          <Stat
+            icon={Medal}
+            label="Bono"
+            value={formatModifier(character.derived.proficiencyBonus)}
+          />
+          <Stat
+            icon={Eye}
+            label="Perc. pasiva"
+            value={String(character.derived.passivePerception)}
+          />
         </div>
       </div>
 
       {/* Chips de característica */}
-      <div className="mb-6 grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <div className="my-5 grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
         {ABILITY_KEYS.map((key) => (
-          <div
-            key={key}
-            className="rounded-sm border border-rule bg-parchment-panel py-3 text-center"
-            title={ABILITY_FULL_LABELS[key]}
-          >
-            <div className="font-display text-xs tracking-wide text-ink-muted">
+          <div key={key} className="panel py-3 text-center" title={ABILITY_FULL_LABELS[key]}>
+            <div className="text-xs font-semibold tracking-wider text-ink-muted">
               {ABILITY_LABELS[key]}
             </div>
-            <div className="text-lg font-semibold text-ink">{abilities[key]?.value ?? "—"}</div>
-            <div className="text-sm text-oxblood">
+            <div className="text-2xl font-semibold text-accent">
               {formatModifier(character.derived.abilityModifiers[key])}
             </div>
+            <div className="text-sm font-medium">{abilities[key]?.value ?? "—"}</div>
           </div>
         ))}
       </div>
 
-      {/* Pestañas + búsqueda: buscar filtra entre TODO lo tirable/consultable
-          del personaje (hechizos, trucos, ataques, objetos, rasgos...) sin
-          tener que adivinar en qué pestaña vive cada cosa; mientras hay texto
-          en la caja, sustituye al contenido de la pestaña seleccionada. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-rule">
-        <div role="tablist" className="flex flex-wrap gap-2">
-          {TABS.map((t) => (
+      <div className="sheet-tools">
+        <div role="tablist" aria-label="Secciones de la ficha">
+          {TABS.map((t, i) => (
             <button
-              key={t}
               type="button"
+              key={t}
               role="tab"
               id={`tab-${t}`}
-              aria-selected={tab === t}
-              aria-controls={`tabpanel-${t}`}
-              onClick={() => setTab(t)}
-              className={`px-3 py-2 font-display text-sm tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood ${
-                tab === t
-                  ? "border-b-2 border-oxblood text-oxblood"
-                  : "text-ink-muted hover:text-ink"
-              }`}
+              aria-selected={tab === t && !query.trim()}
+              aria-controls="sheet-content"
+              tabIndex={tab === t ? 0 : -1}
+              onClick={() => {
+                setTab(t);
+                setQuery("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                const next =
+                  TABS[(i + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length]!;
+                setTab(next);
+                setQuery("");
+                document.getElementById(`tab-${next}`)?.focus();
+              }}
             >
               {t}
             </button>
           ))}
         </div>
-        <div className="pb-2">
-          {searchOpen ? (
-            <div className="flex items-center gap-1.5">
-              <TextField
-                label="Buscar"
-                hideLabel
-                autoFocus
-                wrapperClassName="mb-0"
-                placeholder="Hechizos, ataques, objetos..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="!py-1.5 !text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen(false);
-                  setQuery("");
-                }}
-                aria-label="Cerrar búsqueda"
-                className="text-ink-muted hover:text-ink"
-              >
-                <XIcon size={14} />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Buscar"
-              title="Buscar entre hechizos, ataques y objetos"
-              className="flex h-8 w-8 items-center justify-center rounded-sm border border-rule text-ink-muted hover:border-rule-strong hover:bg-parchment-deep hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
-            >
-              <SearchIcon />
-            </button>
-          )}
+        <div className="relative">
+          <Icon
+            icon={Search}
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+          />
+          <TextField
+            type="search"
+            label="Buscar en la ficha"
+            hideLabel
+            wrapperClassName=""
+            className="py-2 pl-9 text-sm"
+            placeholder="Buscar en la ficha"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
       </div>
-
-      <div role="tabpanel" id={`tabpanel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <div
+        role="tabpanel"
+        id="sheet-content"
+        aria-labelledby={query.trim() ? undefined : `tab-${tab}`}
+        aria-label={query.trim() ? "Resultados de búsqueda" : undefined}
+      >
         {query.trim() ? (
           <SearchResultsTab
             items={character.items}
@@ -318,7 +312,7 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
           />
         ) : (
           <>
-            {tab === "Details" && (
+            {tab === "Resumen" && (
               <DetailsTab
                 character={character}
                 system={system}
@@ -326,8 +320,8 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
                 canRoll={canRoll}
               />
             )}
-            {tab === "Skills & Tools" && <SkillsTab character={character} />}
-            {tab === "Inventory" && (
+            {tab === "Habilidades" && <SkillsTab character={character} />}
+            {tab === "Inventario" && (
               <InventoryTab
                 items={character.items}
                 actionsByItem={actionsByItem}
@@ -337,7 +331,7 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
                 onClearOverride={handleClearOverride}
               />
             )}
-            {tab === "Features" && (
+            {tab === "Rasgos" && (
               <FeaturesTab
                 items={character.items}
                 actionsByItem={actionsByItem}
@@ -347,7 +341,7 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
                 onClearOverride={handleClearOverride}
               />
             )}
-            {tab === "Spellbook" && (
+            {tab === "Conjuros" && (
               <SpellbookTab
                 characterId={character.id}
                 spellSlots={character.spellSlots}
@@ -359,7 +353,7 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
                 onClearOverride={handleClearOverride}
               />
             )}
-            {tab === "Biography" && <BiographyTab details={details} />}
+            {tab === "Biografía" && <BiographyTab details={details} />}
           </>
         )}
       </div>
@@ -367,13 +361,14 @@ function FullCharacterSheet({ character }: { character: CharacterFull }) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, icon }: { label: string; value: string; icon: IconNode }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide text-ink-muted">{label}</div>
-      <div className="font-semibold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
-        {value}
+      <div className="stat-label">
+        <Icon icon={icon} size={15} />
+        {label}
       </div>
+      <div className="text-lg font-semibold">{value}</div>
     </div>
   );
 }
@@ -424,7 +419,10 @@ function HpStat({
         noValidate
         className="flex flex-col items-center gap-1"
       >
-        <div className="text-xs uppercase tracking-wide text-ink-muted">PG</div>
+        <div className="stat-label">
+          <Icon icon={Heart} size={15} className="text-danger" />
+          PG
+        </div>
         <div className="flex items-center gap-1">
           <input
             type="number"
@@ -432,31 +430,31 @@ function HpStat({
             autoFocus
             aria-label="Puntos de golpe actuales"
             aria-invalid={!!errors.currentHp}
-            className="w-14 rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-center text-sm text-ink outline-none focus:border-oxblood"
+            className="w-14 rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-center text-sm text-ink outline-none focus:border-accent"
             {...register("currentHp", { valueAsNumber: true })}
           />
           <span className="text-sm text-ink-muted">/{max}</span>
         </div>
-        {errors.currentHp && (
-          <p className="text-xs text-oxblood-dark">{errors.currentHp.message}</p>
-        )}
+        {errors.currentHp && <p className="text-xs text-danger">{errors.currentHp.message}</p>}
         <div className="flex gap-1.5">
           <Button
             type="submit"
             variant="secondary"
             isLoading={updateHp.isPending}
             loadingText="..."
-            className="!px-2 !py-0.5 !text-[0.65rem] !normal-case !tracking-normal"
+            className="!p-1.5"
+            aria-label="Guardar PG"
           >
-            Guardar
+            <Icon icon={Check} size={15} />
           </Button>
           <Button
             type="button"
             variant="ghost"
             onClick={() => setEditing(false)}
-            className="!px-2 !py-0.5 !text-[0.65rem] !normal-case !tracking-normal"
+            className="!p-1.5"
+            aria-label="Cancelar edición"
           >
-            Cancelar
+            <Icon icon={X} size={15} />
           </Button>
         </div>
       </form>
@@ -476,11 +474,14 @@ function HpStat({
         type="button"
         onClick={startEditing}
         title="Editar PG actuales"
-        className="w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+        className="w-full rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <div className="text-xs uppercase tracking-wide text-ink-muted">PG</div>
-        <div className="font-semibold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {current}/{max}
+        <div className="stat-label">
+          <Icon icon={Heart} size={15} className="text-danger" />
+          PG
+        </div>
+        <div className="inline-flex items-center gap-1.5 text-lg font-semibold">
+          {current}/{max} <Icon icon={Pencil} size={13} className="text-accent" />
         </div>
       </button>
       {current < max && (
@@ -490,7 +491,7 @@ function HpStat({
           isLoading={resetHp.isPending}
           loadingText="..."
           title="Restablecer PG al máximo (descanso)"
-          className="!px-2 !py-0.5 !text-[0.65rem] !normal-case !tracking-normal"
+          className="!text-xs !py-1 !px-1.5"
         >
           Descansar
         </Button>
@@ -516,10 +517,13 @@ function DetailsTab({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="rounded-sm border border-rule bg-parchment-panel p-4">
-        <h2 className="mb-3 font-display text-sm tracking-wide text-oxblood">
-          Tiradas de salvación
-        </h2>
+      <div className="panel p-4 sm:p-5">
+        <h2 className="mb-3 font-display text-lg font-medium">Tiradas de salvación</h2>
+        {!canRoll && (
+          <p className="mb-3 text-sm text-ink-muted">
+            Las tiradas se activan cuando el máster inicia la partida en el chat.
+          </p>
+        )}
         <ul className="space-y-1 text-sm">
           {ABILITY_KEYS.map((key) => {
             const mod = character.derived.savingThrows[key];
@@ -527,7 +531,7 @@ function DetailsTab({
               <li key={key} className="flex items-center justify-between text-ink">
                 <span>{ABILITY_FULL_LABELS[key]}</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-oxblood" style={{ fontVariantNumeric: "tabular-nums" }}>
+                  <span className="text-accent" style={{ fontVariantNumeric: "tabular-nums" }}>
                     {formatModifier(mod)}
                   </span>
                   <button
@@ -542,12 +546,12 @@ function DetailsTab({
                     title={
                       canRoll
                         ? `Tirar salvación de ${ABILITY_FULL_LABELS[key]}`
-                        : "Inicia una sesión de chat para poder tirar"
+                        : "Las tiradas se activan al iniciar la partida en el chat"
                     }
                     aria-label={`Tirar salvación de ${ABILITY_FULL_LABELS[key]}`}
-                    className="rounded-sm border border-rule-strong px-1.5 py-0.5 text-xs text-ink-muted hover:border-rule-strong hover:bg-parchment-deep hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-rule-strong disabled:hover:text-ink-muted"
+                    className="rounded-sm border border-rule-strong p-1.5 text-xs text-ink-muted hover:border-rule-strong hover:bg-layer hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-rule-strong disabled:hover:text-ink-muted"
                   >
-                    🎲
+                    <Icon icon={Dices} size={17} />
                   </button>
                 </div>
               </li>
@@ -555,9 +559,9 @@ function DetailsTab({
           })}
         </ul>
       </div>
-      <div className="rounded-sm border border-rule bg-parchment-panel p-4">
-        <h2 className="mb-3 font-display text-sm tracking-wide text-oxblood">General</h2>
-        <dl className="space-y-1 text-sm text-ink">
+      <div className="panel p-4 sm:p-5">
+        <h2 className="mb-3 font-display text-lg font-medium">General</h2>
+        <dl className="space-y-3 text-sm text-ink">
           <Row label="Trasfondo" value={character.background ?? "—"} />
           <Row label="Alineamiento" value={character.alignment ?? "—"} />
           <Row label="Tamaño" value={traits.size ?? "—"} />
@@ -589,25 +593,28 @@ function Row({ label, value }: { label: string; value: string }) {
 function SkillsTab({ character }: { character: CharacterFull }) {
   const entries = Object.entries(character.derived.skills);
   return (
-    <div className="overflow-x-auto rounded-sm border border-rule bg-parchment-panel">
+    <div className="overflow-x-auto rounded-sm border border-rule bg-surface">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-rule text-left text-ink-muted">
-            <th className="px-4 py-2 font-display font-normal tracking-wide">Habilidad</th>
-            <th className="px-4 py-2 font-display font-normal tracking-wide">Car.</th>
-            <th className="px-4 py-2 font-display font-normal tracking-wide">Bono</th>
-            <th className="px-4 py-2 font-display font-normal tracking-wide">Pasiva</th>
+            <th className="px-3 py-3 font-medium">Habilidad</th>
+            <th className="px-3 py-3 font-medium">Car.</th>
+            <th className="px-3 py-3 font-medium">Bono</th>
+            <th className="px-3 py-3 font-medium">Pasiva</th>
           </tr>
         </thead>
         <tbody>
           {entries.map(([code, skill]) => (
             <tr key={code} className="border-b border-rule/60 last:border-0">
-              <td className="px-4 py-2 text-ink">{SKILL_LABELS[code] ?? code}</td>
-              <td className="px-4 py-2 text-ink-muted">{ABILITY_LABELS[skill.ability]}</td>
-              <td className="px-4 py-2 text-oxblood" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <td className="px-3 py-2.5 text-ink">{SKILL_LABELS[code] ?? code}</td>
+              <td className="px-3 py-2.5 text-ink-muted">{ABILITY_LABELS[skill.ability]}</td>
+              <td
+                className="px-3 py-2.5 text-accent"
+                style={{ fontVariantNumeric: "tabular-nums" }}
+              >
                 {formatModifier(skill.bonus)}
               </td>
-              <td className="px-4 py-2 text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <td className="px-3 py-2.5 text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
                 {skill.passive}
               </td>
             </tr>
@@ -656,8 +663,8 @@ function InventoryTab({
                       })
                   : undefined
               }
-              className={`rounded-sm border border-rule bg-parchment-panel p-4 ${
-                description ? "cursor-pointer transition-colors hover:bg-parchment-deep/40" : ""
+              className={`panel p-4 sm:p-5 ${
+                description ? "cursor-pointer transition-colors hover:bg-layer/40" : ""
               }`}
             >
               <div className="flex items-center justify-between">
@@ -718,8 +725,8 @@ function FeaturesTab({
                       })
                   : undefined
               }
-              className={`rounded-sm border border-rule bg-parchment-panel p-4 ${
-                description ? "cursor-pointer transition-colors hover:bg-parchment-deep/40" : ""
+              className={`panel p-4 sm:p-5 ${
+                description ? "cursor-pointer transition-colors hover:bg-layer/40" : ""
               }`}
             >
               <div className="font-semibold text-ink">{item.name}</div>
@@ -796,7 +803,7 @@ function RollButtons({
                   title={`Tirar: ${text}${rollTitleSuffix}`}
                   className="!px-2 !py-0.5 !text-xs !normal-case !tracking-normal"
                 >
-                  🎲 {text}
+                  <Icon icon={Dices} size={17} /> {text}
                 </Button>
               )}
             />
@@ -814,7 +821,7 @@ function RollButtons({
                   title={`Tirar: ${text}${rollTitleSuffix}`}
                   className="!px-2 !py-0.5 !text-xs !normal-case !tracking-normal"
                 >
-                  🎲 {text}
+                  <Icon icon={Dices} size={17} /> {text}
                 </Button>
               )}
             />
@@ -826,27 +833,6 @@ function RollButtons({
   );
 }
 
-function SearchIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      className="h-4 w-4"
-    >
-      <circle cx="8.5" cy="8.5" r="5.5" />
-      <path d="M16.5 16.5 13 13" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/**
- * Resultados de búsqueda: mezcla armas/objetos/rasgos/conjuros en una sola
- * lista (a diferencia de las demás pestañas, que están separadas por tipo)
- * para no obligar a saber de antemano en cuál vive lo que se busca — p.ej.
- * "bola de fuego" es un conjuro, pero un jugador nuevo puede no saberlo.
- */
 function SearchResultsTab({
   items,
   query,
@@ -890,8 +876,8 @@ function SearchResultsTab({
                       })
                   : undefined
               }
-              className={`rounded-sm border border-rule bg-parchment-panel p-4 ${
-                description ? "cursor-pointer transition-colors hover:bg-parchment-deep/40" : ""
+              className={`panel p-4 sm:p-5 ${
+                description ? "cursor-pointer transition-colors hover:bg-layer/40" : ""
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -954,7 +940,7 @@ function SpellbookTab({
 
       {levels.map((level) => (
         <div key={level}>
-          <h3 className="mb-2 font-display text-sm tracking-wide text-oxblood">
+          <h3 className="mb-3 font-display text-lg font-medium">
             {level === 0 ? "Trucos" : `Nivel ${level}`}
           </h3>
           <ul className="space-y-2">
@@ -972,8 +958,8 @@ function SpellbookTab({
                           })
                       : undefined
                   }
-                  className={`rounded-sm border border-rule bg-parchment-panel p-4 ${
-                    description ? "cursor-pointer transition-colors hover:bg-parchment-deep/40" : ""
+                  className={`panel p-4 sm:p-5 ${
+                    description ? "cursor-pointer transition-colors hover:bg-layer/40" : ""
                   }`}
                 >
                   <div className="font-semibold text-ink">{spell.name}</div>
@@ -1033,15 +1019,12 @@ function SpellSlotsPanel({
 
   return (
     <div>
-      <h3 className="mb-2 font-display text-sm tracking-wide text-oxblood">Huecos de conjuro</h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7">
+      <h3 className="mb-3 font-display text-lg font-medium">Huecos de conjuro</h3>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
         {SPELL_SLOT_LEVELS.map((level) => {
           const slot = spellSlots[level];
           return (
-            <div
-              key={level}
-              className="rounded-sm border border-rule bg-parchment-panel p-2 text-center"
-            >
+            <div key={level} className="rounded-sm border border-rule bg-surface p-2 text-center">
               <div className="font-display text-xs tracking-wide text-ink-muted">Nivel {level}</div>
               <div className="mt-1 space-y-1">
                 <SpellSlotStepper
@@ -1089,7 +1072,7 @@ function SpellSlotStepper({
           onClick={onDecrement}
           disabled={value <= 0}
           aria-label={`Restar ${ariaLabel}`}
-          className="flex h-5 w-5 items-center justify-center rounded-sm border border-rule-strong text-ink-muted hover:border-rule-strong hover:bg-parchment-deep hover:text-ink disabled:opacity-30"
+          className="flex h-7 w-7 items-center justify-center rounded-sm border border-rule-strong text-ink-muted hover:border-rule-strong hover:bg-layer hover:text-ink disabled:opacity-30"
         >
           <MorphIcon icon={Minus} size={12} />
         </button>
@@ -1103,7 +1086,7 @@ function SpellSlotStepper({
           type="button"
           onClick={onIncrement}
           aria-label={`Sumar ${ariaLabel}`}
-          className="flex h-5 w-5 items-center justify-center rounded-sm border border-rule-strong text-ink-muted hover:border-rule-strong hover:bg-parchment-deep hover:text-ink"
+          className="flex h-7 w-7 items-center justify-center rounded-sm border border-rule-strong text-ink-muted hover:border-rule-strong hover:bg-layer hover:text-ink"
         >
           <MorphIcon icon={Plus} size={12} />
         </button>
@@ -1115,7 +1098,7 @@ function SpellSlotStepper({
 function BiographyTab({ details }: { details: Record<string, any> }) {
   const bio = details.biography?.value;
   return (
-    <div className="rounded-sm border border-rule bg-parchment-panel p-4">
+    <div className="panel p-4 sm:p-5">
       {bio ? (
         <div className="prose-sm" dangerouslySetInnerHTML={{ __html: sanitizeHtml(bio) }} />
       ) : (

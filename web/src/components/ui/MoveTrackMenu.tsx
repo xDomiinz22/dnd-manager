@@ -36,7 +36,7 @@ export function MoveTrackMenu({
       role="dialog"
       aria-modal="true"
       aria-label="Mover a otra lista"
-      className={`absolute right-0 top-full z-40 mt-1 w-max min-w-[160px] max-w-[240px] origin-top-right rounded-sm border border-rule bg-parchment-panel p-1 shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-[opacity,transform] duration-100 ${
+      className={`absolute right-0 top-full z-40 mt-1 w-max min-w-[160px] max-w-[240px] origin-top-right rounded-sm border border-rule bg-surface p-1 shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-[opacity,transform] duration-100 ${
         visible ? "scale-100 opacity-100" : "scale-95 opacity-0"
       } ${className}`}
     >
@@ -48,7 +48,7 @@ export function MoveTrackMenu({
               type="button"
               disabled={isLoading}
               onClick={() => onSelect(playlist.id)}
-              className="block w-full truncate rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-parchment-deep/60 hover:text-ink disabled:opacity-50"
+              className="block w-full truncate rounded-sm px-2 py-1.5 text-left text-sm text-ink hover:bg-layer/60 hover:text-ink disabled:opacity-50"
             >
               {playlist.name}
             </button>

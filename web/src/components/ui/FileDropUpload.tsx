@@ -1,5 +1,6 @@
+import { X } from "lucide";
+import { Icon } from "./Icon";
 import { useId, useRef, useState, type DragEvent } from "react";
-import XIcon from "../icons/x-icon";
 
 interface FileDropUploadProps {
   label: string;
@@ -182,15 +183,13 @@ export function FileDropUpload({
           <label
             htmlFor={inputId}
             className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-sm border border-dashed px-4 py-6 text-center transition-colors ${
-              isDragging
-                ? "border-oxblood bg-parchment-deep/60"
-                : "border-rule-strong hover:bg-parchment-deep/30"
+              isDragging ? "border-accent bg-layer/60" : "border-rule-strong hover:bg-layer/30"
             }`}
           >
             <UploadIcon className="h-6 w-6 text-ink-muted" />
             <span className="text-sm text-ink">
               Arrastra tu archivo{acceptExtension ? ` ${acceptExtension}` : ""} aquí, o{" "}
-              <span className="text-oxblood underline">selecciona uno</span>
+              <span className="text-accent underline">selecciona uno</span>
             </span>
           </label>
         ) : (
@@ -199,8 +198,8 @@ export function FileDropUpload({
               state.status === "loaded"
                 ? "border-moss bg-moss/10"
                 : isDragging
-                  ? "border-oxblood bg-parchment-deep/60"
-                  : "border-rule-strong bg-parchment"
+                  ? "border-accent bg-layer/60"
+                  : "border-rule-strong bg-canvas"
             }`}
           >
             <FileIcon
@@ -209,9 +208,9 @@ export function FileDropUpload({
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-ink">{state.fileName}</p>
               {state.status === "loading" ? (
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-parchment-deep">
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-layer">
                   <div
-                    className="h-full rounded-full bg-oxblood transition-[width] duration-150 ease-out"
+                    className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
                     style={{ width: `${state.progress}%` }}
                   />
                 </div>
@@ -230,14 +229,14 @@ export function FileDropUpload({
               aria-label="Quitar archivo"
               className="shrink-0 text-ink-muted hover:text-ink"
             >
-              <XIcon size={14} />
+              <Icon icon={X} size={14} />
             </button>
           </div>
         )}
       </div>
 
       {(error || state.status === "error") && (
-        <p className="mt-1 text-sm text-oxblood-dark">
+        <p className="mt-1 text-sm text-danger">
           {state.status === "error" ? state.message : error}
         </p>
       )}

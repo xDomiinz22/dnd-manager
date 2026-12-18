@@ -1,7 +1,9 @@
+import { Backpack, Dices, MessageCircle, Send, ShieldCheck, Sparkles, Swords, X } from "lucide";
+import { Icon } from "../../components/ui/Icon";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import type { ChatMessageDto, CharacterRosterEntry, GroupDetail } from "@dnd-manager/shared";
 import { useAuth } from "../../context/AuthContext";
-import { useGroupDetail } from "../groups/hooks";
 import {
   useChatMessages,
   useChatSession,
@@ -9,9 +11,7 @@ import {
   useSendChatMessage,
   useStartSession,
 } from "./hooks";
-import { useCurrentGroupId } from "./useCurrentGroupId";
 import { useMountTransition } from "../../lib/useMountTransition";
-import { useCloseOnOutsideClick } from "../../lib/useCloseOnOutsideClick";
 import { CharacterRollMenu, CATEGORY_LABELS, type Category } from "./CharacterRollMenu";
 import { CombatPanel } from "../combat/CombatPanel";
 import { PortraitCircle } from "../../components/character/PortraitCircle";
@@ -19,10 +19,6 @@ import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
 import { ConfirmPanel } from "../../components/ui/ConfirmPanel";
 import { toErrorMessage, useToast } from "../../components/ui/Toast";
-import type { AnimatedIconHandle } from "../../components/icons/types";
-import MessageCircleIcon from "../../components/icons/message-circle-icon";
-import SendIcon from "../../components/icons/send-icon";
-import XIcon from "../../components/icons/x-icon";
 
 const COLLAPSED_STORAGE_KEY = "chatDock.collapsed";
 const SHEET_TRANSITION_MS = 200;
@@ -100,34 +96,12 @@ function peekPreview(message: ChatMessageDto): { top: string; bottom: string } {
   return { top: message.username, bottom: message.text ?? "" };
 }
 
-/**
- * Chat acoplado a modo del reproductor de música: en escritorio, panel fijo
- * a la derecha, abierto por defecto (se puede plegar y lo recuerda en
- * localStorage).
- *
- * En móvil, tres estados en vez de la hoja al 80% de antes: una barra
- * "recogida" con el último mensaje (por defecto), una hoja a media pantalla
- * al tocarla, y un menú fijo estilo Pokémon (Ataques/Objetos/Salvación/
- * Habilidad) que abre una bandeja de tiradas APILADA sobre el chat (que se
- * ve atenuado detrás, no desaparece) — al lanzar una tirada la bandeja se
- * cierra sola y vuelve al chat.
- *
- * Solo se muestra dentro de las páginas de un grupo concreto (ver
- * useCurrentGroupId) — al no haber websockets, que esté montado en todas
- * esas páginas (no solo en una página de chat dedicada) es lo que hace que
- * una sesión iniciada por el Master "aparezca" para los demás: la sigue
- * habiendo con el mismo polling de 3s de useChatSession, dondequiera que
- * estén dentro del grupo.
- *
- * En escritorio, los z-index (20/25) se mantienen por debajo de los del
- * lanzador de cola de reproducción (30/40, ver TempQueueLauncher) para que
- * ese control siga siendo alcanzable por encima del panel de chat cuando
- * ambos coinciden. En móvil, la barra/FAB de chat ocupa la esquina inferior
- * derecha "base"; el de la cola (si aparece) se apila encima del suyo, y
- * abrir una de las dos hojas cierra la otra (estado controlado desde
- * AppLayout) para que nunca queden ambas "abiertas" tapándose entre sí.
- */
+/** La barra de herramientas recibe el botón. El panel sale fuera de la barra
+ * para que los diálogos y el reproductor mantengan su orden de apilamiento. */
 interface ChatDockPanelProps {
+  group: GroupDetail;
+  mobile: boolean;
+  triggerSlot: HTMLElement | null;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
   /** Ancho real del panel (0 si colapsado/no aplica) — lo consume AppLayout
@@ -139,37 +113,28 @@ interface ChatDockPanelProps {
 }
 
 export function ChatDockPanel({
+  group,
+  mobile,
+  triggerSlot,
   mobileOpen,
   onMobileOpenChange,
   onDockWidthChange,
 }: ChatDockPanelProps) {
-  const groupId = useCurrentGroupId();
-  const gid = groupId ?? "";
+  const gid = group.id;
   const { user } = useAuth();
-
-  const { data: fetchedGroup } = useGroupDetail(gid);
   const { data: session } = useChatSession(gid);
-  // Un blip de red (o un reinicio del servidor de desarrollo) puede dejar
-  // `fetchedGroup` en `undefined` por un instante, aunque ya lo tuviéramos
-  // cargado. Sin este respaldo, el guard `if (!group) return null` de abajo
-  // desmontaría TODO el panel — perdiendo `rollCategory`/`manualSelectedId`
-  // (el personaje/categoría que el jugador tenía elegidos) y devolviendo de
-  // golpe a la vista de chat normal, aunque el propio grupo no haya cambiado
-  // realmente. Nos quedamos con el último grupo bueno mientras esperamos
-  // (mismo patrón de "ajustar estado durante el render" que `prevMobileOpen`
-  // más abajo — no un efecto, para no perder ni un render).
-  const [lastGroup, setLastGroup] = useState<GroupDetail | null>(null);
-  if (fetchedGroup && fetchedGroup !== lastGroup) setLastGroup(fetchedGroup);
-  const group = fetchedGroup ?? lastGroup;
-  const { data: messages } = useChatMessages(gid, { enabled: !!groupId && !!session });
+  const { data: messages } = useChatMessages(gid, { enabled: !!session });
   const startSession = useStartSession(gid);
   const endSession = useEndSession(gid);
   const sendMessage = useSendChatMessage(gid);
   const toast = useToast();
 
   const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(COLLAPSED_STORAGE_KEY) === "1";
+    try {
+      return window.localStorage.getItem(COLLAPSED_STORAGE_KEY) !== "0";
+    } catch {
+      return true;
+    }
   });
   const [text, setText] = useState("");
   const [confirmingEnd, setConfirmingEnd] = useState(false);
@@ -178,69 +143,69 @@ export function ChatDockPanel({
   // sino "qué categoría del menú fijo estoy usando ahora mismo".
   const [rollCategory, setRollCategory] = useState<Category | null>(null);
 
-  // Marca como "vista" la última tirada/mensaje justo al abrir la hoja móvil
-  // — ese id se queda fijo mientras está cerrada y sirve para saber si hay
-  // algo nuevo que mostrar en la barra recogida. Ajuste de estado durante el
-  // render (no en un efecto) siguiendo el patrón de React para "adaptar
-  // estado a un cambio de prop" — aquí no hace falta seguir sincronizando
-  // mientras la hoja sigue abierta, solo en el instante en que se abre.
+  const lastMessage = messages?.at(-1);
+  const panelOpen = mobile ? mobileOpen : !collapsed;
   const [lastSeenId, setLastSeenId] = useState<string | null>(null);
-  const [prevMobileOpen, setPrevMobileOpen] = useState(mobileOpen);
-  if (mobileOpen !== prevMobileOpen) {
-    setPrevMobileOpen(mobileOpen);
-    if (mobileOpen) {
-      setLastSeenId(messages?.[messages.length - 1]?.id ?? null);
-    }
-  }
+  if (panelOpen && lastMessage && lastSeenId !== lastMessage.id) setLastSeenId(lastMessage.id);
+  const hasUnread = !panelOpen && lastMessage && lastMessage.id !== lastSeenId;
 
   useEffect(() => {
-    window.localStorage.setItem(COLLAPSED_STORAGE_KEY, collapsed ? "1" : "0");
+    try {
+      window.localStorage.setItem(COLLAPSED_STORAGE_KEY, collapsed ? "1" : "0");
+    } catch {
+      // El panel también debe funcionar cuando el almacenamiento está bloqueado.
+    }
   }, [collapsed]);
 
-  // Avisa a AppLayout del ancho real del panel para que le reserve hueco: el
-  // panel es `fixed right-0` y por su cuenta no reservaba nada en ninguna
-  // página, así que se montaba encima de lo que hubiera ahí (más visible en
-  // el mapa, cuyo lienzo y controles de zoom llegan hasta el borde derecho).
-  // En móvil (o colapsado, o sin grupo activo) el ancho avisado es 0 — el
-  // panel ahora se queda SIEMPRE montado (para poder animar la entrada/
-  // salida, ver más abajo), así que `collapsed` hay que comprobarlo
-  // explícitamente: `panelRef.current` ya no es null cuando está colapsado,
-  // solo desplazado fuera de la pantalla.
+  // En escritorio el resto de la página deja hueco para el chat.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  // La pestaña plegada de escritorio y la barra/FAB de móvil son botones
-  // distintos (solo uno de los dos móviles llega a montarse a la vez, según
-  // haya mensaje previo o no) — cada uno necesita su propio ref para poder
-  // disparar la animación del icono también al pulsar, no solo al pasar el
-  // ratón (en móvil no hay "ratón" que dispare el hover nunca).
-  const desktopChatIconRef = useRef<AnimatedIconHandle>(null);
-  const mobileChatIconRef = useRef<AnimatedIconHandle>(null);
   useEffect(() => {
     const el = panelRef.current;
-    if (!el || collapsed) {
+    if (!el || collapsed || mobile) {
       onDockWidthChange(0);
       return;
     }
     onDockWidthChange(el.offsetWidth);
     const observer = new ResizeObserver(([entry]) =>
-      onDockWidthChange(entry?.contentRect.width ?? el.offsetWidth),
+      onDockWidthChange(entry?.borderBoxSize[0]?.inlineSize ?? el.offsetWidth),
     );
     observer.observe(el);
     return () => {
       observer.disconnect();
       onDockWidthChange(0);
     };
-  }, [collapsed, groupId, group, onDockWidthChange]);
+  }, [collapsed, mobile, onDockWidthChange]);
 
-  // Escritorio: pulsar fuera del panel (o Escape) lo pliega, igual que el
-  // resto de popovers de la app (ver useCloseOnOutsideClick). Solo aplica
-  // mientras está abierto — el hook se llama siempre (los hooks no pueden
-  // ser condicionales), pero no hace nada si ya está colapsado; sin ese
-  // guard, cualquier click fuera volvería a "cerrar" un panel ya cerrado sin
-  // efecto visible, pero también interferiría con la pestaña colapsada, que
-  // vive fuera de panelRef y solo es clicable cuando collapsed === true.
-  useCloseOnOutsideClick(panelRef, () => {
-    if (!collapsed) setCollapsed(true);
-  });
+  // En escritorio se puede trabajar en la ficha sin perder de vista el chat.
+  // En pantallas intermedias el chat se superpone y se cierra al pulsar fuera.
+  useEffect(() => {
+    if (!panelOpen) return;
+    function handleOutside(event: PointerEvent) {
+      if (
+        !collapsed &&
+        window.matchMedia("(min-width: 640px) and (max-width: 1099px)").matches &&
+        !triggerSlot?.contains(event.target as Node) &&
+        !panelRef.current?.contains(event.target as Node)
+      )
+        setCollapsed(true);
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (rollCategory) setRollCategory(null);
+      else if (mobileOpen) onMobileOpenChange(false);
+      else if (
+        panelRef.current?.contains(event.target as Node) ||
+        triggerSlot?.contains(event.target as Node)
+      )
+        setCollapsed(true);
+    }
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [collapsed, panelOpen, mobileOpen, onMobileOpenChange, rollCategory, triggerSlot]);
 
   // Hoja móvil y bandeja de tiradas: montadas siempre que estén "de camino"
   // a abrirse o cerrarse (no solo mientras open === true), para que la
@@ -249,9 +214,10 @@ export function ChatDockPanel({
   // del `return null` de abajo a propósito — los hooks no pueden ser
   // condicionales.
   const mobileSheet = useMountTransition(mobileOpen, SHEET_TRANSITION_MS);
-  const rollTray = useMountTransition(!!(rollCategory && session), SHEET_TRANSITION_MS);
-
-  if (!groupId || !group) return null;
+  const rollTray = useMountTransition(
+    !!(mobileOpen && rollCategory && session),
+    SHEET_TRANSITION_MS,
+  );
 
   const isMaster = group.role === "MASTER";
 
@@ -287,13 +253,47 @@ export function ChatDockPanel({
 
   function handleDownload() {
     if (!session) return;
-    downloadChatAsText(group!.name, session, messages ?? []);
+    downloadChatAsText(group.name, session, messages ?? []);
   }
 
   function closeMobile() {
     onMobileOpenChange(false);
     setRollCategory(null);
   }
+
+  const chatContent = (
+    <ChatPanelContent
+      isMaster={isMaster}
+      session={session ?? null}
+      messages={messages}
+      characters={group.characters}
+      text={text}
+      onTextChange={setText}
+      onSend={handleSend}
+      isSending={sendMessage.isPending}
+      onStart={handleStart}
+      isStarting={startSession.isPending}
+      confirmingEnd={confirmingEnd}
+      onToggleConfirmEnd={() => setConfirmingEnd((v) => !v)}
+      onConfirmEnd={handleConfirmEnd}
+      onCancelConfirmEnd={() => setConfirmingEnd(false)}
+      isEnding={endSession.isPending}
+      onDownload={handleDownload}
+      combatPanel={
+        !confirmingEnd && (
+          <CombatPanel
+            groupId={gid}
+            isMaster={isMaster}
+            currentUserId={user?.id ?? ""}
+            diceThemeColor={group.diceThemeColor}
+            sessionActive={!!session}
+            characters={group.characters}
+          />
+        )
+      }
+      bottomMenu={session && !confirmingEnd && <BattleMenu onSelect={setRollCategory} />}
+    />
+  );
 
   const desktopContent =
     rollCategory && session ? (
@@ -307,150 +307,71 @@ export function ChatDockPanel({
         onClose={() => setRollCategory(null)}
       />
     ) : (
-      <ChatPanelContent
-        isMaster={isMaster}
-        session={session ?? null}
-        messages={messages}
-        characters={group.characters}
-        text={text}
-        onTextChange={setText}
-        onSend={handleSend}
-        isSending={sendMessage.isPending}
-        onStart={handleStart}
-        isStarting={startSession.isPending}
-        confirmingEnd={confirmingEnd}
-        onToggleConfirmEnd={() => setConfirmingEnd((v) => !v)}
-        onConfirmEnd={handleConfirmEnd}
-        onCancelConfirmEnd={() => setConfirmingEnd(false)}
-        isEnding={endSession.isPending}
-        onDownload={handleDownload}
-        combatPanel={
-          !confirmingEnd && (
-            <CombatPanel
-              groupId={gid}
-              isMaster={isMaster}
-              currentUserId={user?.id ?? ""}
-              diceThemeColor={group.diceThemeColor}
-              sessionActive={!!session}
-              characters={group.characters}
-            />
-          )
-        }
-        bottomMenu={session && !confirmingEnd && <BattleMenu onSelect={setRollCategory} />}
-      />
+      chatContent
     );
-
-  const lastMessage = messages && messages.length > 0 ? messages[messages.length - 1]! : null;
-  const hasUnread = !mobileOpen && !!lastMessage && lastMessage.id !== lastSeenId;
 
   return (
     <>
-      {/* Escritorio: panel fijo a la derecha, abierto por defecto. La
-          pestaña colapsada y el panel están SIEMPRE montados (nunca se
-          desmontan entre sí) para poder cruzar opacidad/transform en vez de
-          que uno aparezca de golpe en cuanto el otro desaparece. */}
+      {triggerSlot &&
+        createPortal(
+          <button
+            type="button"
+            className="chat-trigger"
+            aria-label="Chat y dados"
+            aria-expanded={panelOpen}
+            title={
+              lastMessage
+                ? `${peekPreview(lastMessage).top} · ${peekPreview(lastMessage).bottom}`
+                : "Chat y dados"
+            }
+            onClick={() => {
+              if (mobile) onMobileOpenChange(true);
+              else setCollapsed(!collapsed);
+            }}
+          >
+            <Icon icon={MessageCircle} size={17} />
+            <span>
+              Chat<span className="hidden sm:inline"> y dados</span>
+            </span>
+            {session && (
+              <span
+                className={`absolute right-0 top-0 h-2 w-2 rounded-full ${hasUnread ? "bg-gold" : "bg-moss"}`}
+                aria-label={hasUnread ? "Mensajes sin leer" : "Partida activa"}
+              />
+            )}
+          </button>,
+          triggerSlot,
+        )}
       <div className="hidden sm:block">
-        <button
-          type="button"
-          onClick={(e) => {
-            // Este botón vive fuera de panelRef a propósito (es la pestaña
-            // plegada, no el panel en sí). Sin stopPropagation, el mismo
-            // click que lo abre burbujea hasta el listener de "click fuera"
-            // de useCloseOnOutsideClick, que lo detecta como click FUERA del
-            // panel y lo vuelve a colapsar en el mismo tick — el chat nunca
-            // se quedaba abierto.
-            e.stopPropagation();
-            desktopChatIconRef.current?.startAnimation();
-            setCollapsed(false);
-          }}
-          aria-label="Abrir chat"
-          aria-hidden={!collapsed}
-          tabIndex={collapsed ? 0 : -1}
-          className={`fixed right-0 top-[35%] z-20 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-sm border border-r-0 border-rule bg-parchment-panel px-2 py-3 text-ink-muted shadow-[0_2px_10px_-2px_rgba(0,0,0,0.2)] transition-opacity duration-200 hover:bg-parchment-deep hover:text-ink ${
-            collapsed ? "opacity-100" : "pointer-events-none opacity-0"
-          }`}
-        >
-          <MessageCircleIcon ref={desktopChatIconRef} size={16} />
-          {session && (
-            <span className="h-1.5 w-1.5 rounded-full bg-oxblood" aria-label="Sesión activa" />
-          )}
-        </button>
         <div
           ref={panelRef}
           aria-hidden={collapsed}
-          className={`fixed right-0 top-0 z-[25] flex h-full w-[clamp(380px,28vw,560px)] max-w-[90vw] flex-col border-l border-rule bg-parchment-panel shadow-[-4px_0_16px_-4px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
+          inert={collapsed}
+          className={`fixed right-0 top-0 z-[25] flex h-full w-[clamp(380px,28vw,560px)] max-w-[90vw] flex-col border-l border-rule bg-surface shadow-[-4px_0_16px_-4px_rgba(0,0,0,0.25)] transition-transform duration-200 ${
             collapsed ? "[transform:translateX(100%)]" : "[transform:translateX(0)]"
           }`}
         >
           <div className="flex items-center justify-between border-b border-rule px-5 py-4">
-            <h2 className="truncate font-display text-base tracking-wide text-oxblood">
-              Chat — {group.name}
-            </h2>
+            <h2 className="truncate font-display text-lg font-medium">Chat — {group.name}</h2>
             <button
               type="button"
               onClick={() => setCollapsed(true)}
               aria-label="Plegar chat"
-              className="text-ink-muted hover:text-ink"
+              className="icon-btn"
             >
-              <XIcon size={16} />
+              <Icon icon={X} size={16} />
             </button>
           </div>
           <div
-            className="flex min-h-0 flex-1 flex-col px-4 py-3"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3"
             style={{ paddingBottom: "calc(var(--player-bar-height, 0px) + 1rem)" }}
           >
-            {desktopContent}
+            {!mobile && desktopContent}
           </div>
         </div>
       </div>
 
-      {/* Móvil: barra recogida por defecto + hoja a media pantalla + bandeja de tiradas apilada */}
       <div className="sm:hidden">
-        {!mobileOpen &&
-          (session && lastMessage ? (
-            <button
-              type="button"
-              onClick={() => {
-                mobileChatIconRef.current?.startAnimation();
-                onMobileOpenChange(true);
-              }}
-              aria-label="Abrir chat"
-              style={{ bottom: "calc(var(--player-bar-height, 0px) + 1rem)" }}
-              className="fixed inset-x-3 z-20 flex items-center gap-2 rounded-xl border border-rule-strong bg-parchment-panel px-2.5 py-2 text-left shadow-[0_4px_14px_-4px_rgba(0,0,0,0.3)]"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-oxblood text-ivory">
-                <MessageCircleIcon ref={mobileChatIconRef} size={14} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-oxblood">
-                  {peekPreview(lastMessage).top}
-                </span>
-                <span className="block truncate text-[0.7rem] text-ink-muted">
-                  {peekPreview(lastMessage).bottom}
-                </span>
-              </span>
-              {hasUnread && (
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full bg-gold-bright"
-                  aria-label="Mensajes sin leer"
-                />
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                mobileChatIconRef.current?.startAnimation();
-                onMobileOpenChange(true);
-              }}
-              aria-label="Abrir chat"
-              style={{ bottom: "calc(var(--player-bar-height, 0px) + 1rem)" }}
-              className="fixed right-4 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-oxblood text-ivory shadow-[0_4px_16px_-2px_rgba(0,0,0,0.4)]"
-            >
-              <MessageCircleIcon ref={mobileChatIconRef} size={20} />
-            </button>
-          ))}
-
         {mobileSheet.shouldRender && (
           <>
             <div
@@ -464,57 +385,25 @@ export function ChatDockPanel({
               role="dialog"
               aria-modal="true"
               aria-label={`Chat — ${group.name}`}
-              className={`fixed inset-x-0 bottom-0 z-40 flex max-h-[50vh] flex-col overflow-hidden rounded-t-lg border-t border-rule bg-parchment-panel transition-transform duration-200 ${
+              inert={!!rollCategory || !mobileOpen}
+              className={`fixed inset-x-0 bottom-0 z-40 flex h-[82dvh] flex-col overflow-hidden rounded-t-lg border-t border-rule bg-surface transition-transform duration-200 ${
                 mobileSheet.visible ? "[transform:translateY(0)]" : "[transform:translateY(100%)]"
               }`}
             >
               <div className="flex items-center justify-between border-b border-rule px-4 py-3">
-                <h2 className="truncate font-display text-sm tracking-wide text-oxblood">
-                  Chat — {group.name}
-                </h2>
+                <h2 className="truncate font-display text-base font-medium">Chat — {group.name}</h2>
                 <button
                   type="button"
                   onClick={closeMobile}
+                  autoFocus
                   aria-label="Cerrar"
-                  className="text-ink-muted hover:text-ink"
+                  className="icon-btn"
                 >
-                  <XIcon size={16} />
+                  <Icon icon={X} size={16} />
                 </button>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
-                <ChatPanelContent
-                  isMaster={isMaster}
-                  session={session ?? null}
-                  messages={messages}
-                  characters={group.characters}
-                  text={text}
-                  onTextChange={setText}
-                  onSend={handleSend}
-                  isSending={sendMessage.isPending}
-                  onStart={handleStart}
-                  isStarting={startSession.isPending}
-                  confirmingEnd={confirmingEnd}
-                  onToggleConfirmEnd={() => setConfirmingEnd((v) => !v)}
-                  onConfirmEnd={handleConfirmEnd}
-                  onCancelConfirmEnd={() => setConfirmingEnd(false)}
-                  isEnding={endSession.isPending}
-                  onDownload={handleDownload}
-                  combatPanel={
-                    !confirmingEnd && (
-                      <CombatPanel
-                        groupId={gid}
-                        isMaster={isMaster}
-                        currentUserId={user?.id ?? ""}
-                        diceThemeColor={group.diceThemeColor}
-                        sessionActive={!!session}
-                        characters={group.characters}
-                      />
-                    )
-                  }
-                  bottomMenu={
-                    session && !confirmingEnd && <BattleMenu onSelect={setRollCategory} />
-                  }
-                />
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3">
+                {chatContent}
               </div>
             </div>
 
@@ -528,11 +417,14 @@ export function ChatDockPanel({
                   }`}
                 />
                 <div
-                  className={`fixed inset-x-0 bottom-0 top-[30%] z-40 flex flex-col overflow-hidden rounded-t-lg border-t border-rule bg-parchment-panel shadow-[0_-8px_22px_-6px_rgba(0,0,0,0.35)] transition-transform duration-200 ${
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Tiradas"
+                  className={`fixed inset-x-0 bottom-0 top-[14%] z-40 flex flex-col overflow-hidden rounded-t-lg border-t border-rule bg-surface shadow-[0_-8px_22px_-6px_rgba(0,0,0,0.35)] transition-transform duration-200 ${
                     rollTray.visible ? "[transform:translateY(0)]" : "[transform:translateY(100%)]"
                   }`}
                 >
-                  <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3">
                     <CharacterRollMenu
                       characters={group.characters}
                       currentUserId={user?.id ?? ""}
@@ -553,7 +445,7 @@ export function ChatDockPanel({
   );
 }
 
-/** Menú fijo estilo Pokémon (Ataques/Objetos/Salvación/Habilidad) — reemplaza al botón único "🎲 Tirar" en móvil. */
+const rollIcons = { attacks: Swords, items: Backpack, saves: ShieldCheck, skills: Sparkles };
 function BattleMenu({ onSelect }: { onSelect: (category: Category) => void }) {
   return (
     <div className="mb-2 grid grid-cols-2 gap-1.5 sm:gap-2.5">
@@ -562,9 +454,9 @@ function BattleMenu({ onSelect }: { onSelect: (category: Category) => void }) {
           key={cat}
           type="button"
           onClick={() => onSelect(cat)}
-          className="rounded-sm bg-oxblood px-2.5 py-2 text-left font-display text-xs tracking-wide text-ivory hover:bg-oxblood-light sm:px-4 sm:py-4 sm:text-sm"
+          className="flex items-center gap-2 rounded-sm border border-rule bg-layer/70 px-3 py-2.5 text-left text-sm font-medium hover:border-accent/60 hover:bg-layer"
         >
-          {CATEGORY_LABELS[cat]}
+          <Icon icon={rollIcons[cat]} className="text-accent" size={16} /> {CATEGORY_LABELS[cat]}
         </button>
       ))}
     </div>
@@ -614,26 +506,19 @@ function ChatPanelContent({
   combatPanel,
   bottomMenu,
 }: ChatPanelContentProps) {
-  const sendIconRef = useRef<AnimatedIconHandle>(null);
-
-  function handleSubmit(e: React.FormEvent) {
-    // También al pulsar, no solo al pasar el ratón por encima — en móvil
-    // (donde se manda la mayoría de mensajes) nunca hay hover.
-    sendIconRef.current?.startAnimation();
-    onSend(e);
-  }
-
   if (!session) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <p className="text-sm text-ink-muted">
+        <Icon icon={Dices} size={38} className="mb-1 text-accent" />
+        <h3 className="section-title">Chat y dados</h3>
+        <p className="max-w-72 text-sm leading-relaxed text-ink-muted">
           {isMaster
-            ? "No hay ninguna sesión de chat activa. Inícala para chatear y tirar dados en directo con el grupo."
-            : "Espera a que el Master inicie una sesión de juego."}
+            ? "Inicia la partida para conversar, tirar dados y llevar los turnos de combate."
+            : "Cuando el máster inicie la partida podrás escribir y tirar dados con tu grupo."}
         </p>
         {isMaster && (
           <Button onClick={onStart} isLoading={isStarting} loadingText="Iniciando...">
-            Iniciar sesión
+            Iniciar partida
           </Button>
         )}
       </div>
@@ -641,25 +526,23 @@ function ChatPanelContent({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 flex items-start justify-between gap-2 sm:mb-3 sm:gap-3">
-        <p className="text-xs text-ink-muted sm:text-sm">
-          Sesión iniciada a las {formatTime(session.startedAt)}. Los mensajes se borrarán al
-          finalizar.
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink-muted">
+          <span className="font-semibold text-moss">
+            En directo · {formatTime(session.startedAt)}
+          </span>{" "}
+          · El chat se borra al finalizar.
         </p>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5 sm:gap-2">
-          <Button
-            variant="ghost"
-            onClick={onDownload}
-            className="!px-2 !py-1 !text-xs !normal-case !tracking-normal sm:!px-4 sm:!py-2.5 sm:!text-sm"
-          >
+          <Button variant="ghost" onClick={onDownload} className="!px-3 !py-1.5 !text-xs">
             Descargar
           </Button>
           {isMaster && (
             <Button
               variant="danger"
               onClick={onToggleConfirmEnd}
-              className="!px-2 !py-1 !text-xs !normal-case !tracking-normal sm:!px-4 sm:!py-2.5 sm:!text-sm"
+              className="!px-3 !py-1.5 !text-xs"
             >
               Finalizar
             </Button>
@@ -679,13 +562,13 @@ function ChatPanelContent({
         />
       )}
 
-      {combatPanel}
+      <div className="max-h-[42dvh] shrink-0 overflow-y-auto">{combatPanel}</div>
 
       <ChatMessages messages={messages} characters={characters} />
 
       {bottomMenu}
 
-      <form onSubmit={handleSubmit} className="flex items-end gap-2">
+      <form onSubmit={onSend} className="flex items-end gap-2">
         <TextField
           label="Mensaje"
           hideLabel
@@ -695,8 +578,14 @@ function ChatPanelContent({
           onChange={(e) => onTextChange(e.target.value)}
           maxLength={500}
         />
-        <Button type="submit" isLoading={isSending} loadingText="..." aria-label="Enviar mensaje">
-          <SendIcon ref={sendIconRef} size={18} />
+        <Button
+          type="submit"
+          disabled={!text.trim()}
+          isLoading={isSending}
+          loadingText="..."
+          aria-label="Enviar mensaje"
+        >
+          <Icon icon={Send} size={18} />
         </Button>
       </form>
     </div>
@@ -711,7 +600,7 @@ function ChatMessages({
   characters: CharacterRosterEntry[];
 }) {
   return (
-    <ul className="mb-3 flex-1 space-y-2 overflow-y-auto">
+    <ul className="mb-3 min-h-24 flex-1 space-y-2 overflow-y-auto">
       {(!messages || messages.length === 0) && (
         <li className="rounded-sm border border-dashed border-rule-strong px-4 py-6 text-center text-sm text-ink-muted">
           Todavía no hay mensajes en esta sesión.
@@ -733,7 +622,9 @@ function MessageRow({
 }) {
   if (message.kind === "COMBAT") {
     return (
-      <li className="px-2 py-1 text-center text-xs italic text-ink-muted">⚔ {message.text}</li>
+      <li className="px-2 py-1 text-center text-xs italic text-ink-muted">
+        <Icon icon={Swords} size={14} className="mr-1 inline" /> {message.text}
+      </li>
     );
   }
 
@@ -742,9 +633,9 @@ function MessageRow({
     const character = characters.find((c) => c.id === roll.characterId);
     const portraitName = roll.characterName ?? message.username;
     return (
-      <li className="flex overflow-hidden rounded-sm border border-oxblood/45">
-        <div className="w-1 shrink-0 bg-oxblood" aria-hidden="true" />
-        <div className="flex flex-1 items-center gap-2 bg-oxblood/[0.06] p-2 sm:gap-3 sm:p-3">
+      <li className="flex overflow-hidden rounded-sm border border-accent/45">
+        <div className="w-1 shrink-0 bg-accent" aria-hidden="true" />
+        <div className="flex flex-1 items-center gap-2 bg-accent/[0.06] p-2 sm:gap-3 sm:p-3">
           <div className="shrink-0">
             <PortraitCircle
               url={character?.portraitUrl ?? null}
@@ -755,7 +646,7 @@ function MessageRow({
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-xs text-ink sm:text-sm">
-                <span className="font-semibold text-oxblood">
+                <span className="font-semibold text-accent">
                   {roll.characterName ?? message.username}
                 </span>
                 {" — "}
@@ -767,7 +658,7 @@ function MessageRow({
             </div>
             <div className="truncate text-[0.65rem] text-ink-muted sm:text-xs">{roll.formula}</div>
           </div>
-          <span className="shrink-0 font-display text-lg font-semibold text-oxblood sm:text-2xl">
+          <span className="shrink-0 font-display text-lg font-semibold text-accent sm:text-2xl">
             {roll.total}
           </span>
         </div>
@@ -776,14 +667,16 @@ function MessageRow({
   }
 
   return (
-    <li className="rounded-sm border border-rule bg-parchment-panel p-2.5 sm:p-3">
+    <li className="rounded-sm border border-rule bg-surface p-2.5 sm:p-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-semibold text-ink sm:text-sm">{message.username}</span>
         <span className="whitespace-nowrap text-[0.65rem] text-ink-muted sm:text-xs">
           {formatTime(message.createdAt)}
         </span>
       </div>
-      <p className="mt-1 whitespace-pre-line text-sm text-ink">{message.text}</p>
+      <p className="mt-1 whitespace-pre-line text-sm text-ink [overflow-wrap:anywhere]">
+        {message.text}
+      </p>
     </li>
   );
 }

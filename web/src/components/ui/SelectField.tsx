@@ -1,4 +1,4 @@
-import { forwardRef, type SelectHTMLAttributes } from "react";
+import { forwardRef, useId, type SelectHTMLAttributes } from "react";
 
 interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
@@ -21,11 +21,12 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
   },
   ref,
 ) {
-  const fieldId = id ?? name;
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
   return (
     <div className={wrapperClassName}>
       <label
-        className={hideLabel ? "sr-only" : "mb-1 block text-sm text-ink-muted"}
+        className={hideLabel ? "sr-only" : "mb-1.5 block text-sm font-medium text-ink"}
         htmlFor={fieldId}
       >
         {label}
@@ -36,15 +37,13 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
         name={name}
         aria-invalid={!!error}
         aria-describedby={error ? `${fieldId}-error` : undefined}
-        className={`w-full rounded-sm border bg-parchment px-3 py-2 text-sm text-ink outline-none focus:border-oxblood ${
-          error ? "border-oxblood-dark" : "border-rule-strong"
-        } ${className}`}
+        className={`field ${className}`}
         {...rest}
       >
         {children}
       </select>
       {error && (
-        <p id={`${fieldId}-error`} className="mt-1 text-sm text-oxblood-dark">
+        <p id={`${fieldId}-error`} className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}

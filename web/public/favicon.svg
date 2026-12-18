@@ -1,24 +1,6 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="D&amp;D Manager">
-  <!-- Sello: silueta de dado de 20 caras (d20), motivo más reconocible de D&D -->
-  <polygon
-    points="32,3 57.2,17.5 57.2,46.5 32,61 6.8,46.5 6.8,17.5"
-    fill="#6B1620"
-    stroke="#A8792B"
-    stroke-width="2.5"
-  />
-  <!-- Líneas de faceta hacia el centro, sugiriendo el volumen del dado -->
-  <g stroke="#8B2430" stroke-width="1" opacity="0.55">
-    <line x1="32" y1="32" x2="32" y2="3" />
-    <line x1="32" y1="32" x2="57.2" y2="17.5" />
-    <line x1="32" y1="32" x2="57.2" y2="46.5" />
-    <line x1="32" y1="32" x2="32" y2="61" />
-    <line x1="32" y1="32" x2="6.8" y2="46.5" />
-    <line x1="32" y1="32" x2="6.8" y2="17.5" />
-  </g>
-  <!-- Tomo abierto en el centro: el "Manager" del tomo del jugador -->
-  <g fill="#F0E4C8">
-    <path d="M32 23 C 27 20, 19 19, 15.5 21.5 L 15.5 40 C 19 37.5, 27 38.5, 32 42 Z" />
-    <path d="M32 23 C 37 20, 45 19, 48.5 21.5 L 48.5 40 C 45 37.5, 37 38.5, 32 42 Z" />
-  </g>
-  <line x1="32" y1="23" x2="32" y2="42" stroke="#A8792B" stroke-width="1.3" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -4 60 60" fill="#ecc47c">
+  <rect x="-6" y="-4" width="60" height="60" rx="13" fill="#0d131b"/>
+  <path d="M3 42V23Q3 12 24 0Q45 12 45 23V42L41 40V23Q41 13.5 24 3.8Q7 13.5 7 23V40Z"/>
+  <path d="M10 39V23Q10 15 24 7Q38 15 38 23V39L35.8 38V23Q35.8 16.4 24 9.3Q12.2 16.4 12.2 23V38Z"/>
+  <path d="M24 13Q25.3 24.7 34 25.4Q25.3 26.4 24 37Q22.7 26.4 14 25.4Q22.7 24.7 24 13ZM17 37H31L34 39H14ZM12 41H36L40 44H8ZM6 46H42L48 50H0Z"/>
 </svg>

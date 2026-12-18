@@ -187,20 +187,18 @@ export function SwipeableRow({
             type="button"
             onClick={handleConfirmDelete}
             aria-label={deleteLabel}
-            className="flex h-full w-full items-center justify-center bg-oxblood-dark text-ivory transition-colors hover:bg-oxblood"
+            tabIndex={translateX < 0 ? 0 : -1}
+            aria-hidden={translateX >= 0}
+            className="flex h-full w-full items-center justify-center bg-danger text-on-accent transition-colors hover:bg-accent"
           >
             <TrashIcon />
           </button>
         </div>
       )}
       {onSwipeRight && (
-        // Verde "moss" (mismo tono que los toasts de éxito) a propósito, NO
-        // oxblood: si esta pista usara el mismo rojo que el botón de borrar,
-        // se leería como "modo borrar" activándose al deslizar para AÑADIR,
-        // justo lo contrario de lo que hace (acción positiva, sin peligro).
         <div
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 flex w-[112px] items-center bg-moss px-3 text-center text-[0.7rem] font-medium leading-tight text-ivory"
+          className="absolute inset-y-0 left-0 flex w-[112px] items-center bg-moss px-3 text-center text-[0.7rem] font-medium leading-tight text-on-accent"
           style={{ opacity: Math.max(0, Math.min(1, translateX / RIGHT_ACTION_THRESHOLD)) }}
         >
           {swipeRightLabel}

@@ -1,3 +1,5 @@
+import { ImageUp, Map as MapIcon, MapPinPlus, Minus, Pencil, Plus, RotateCcw, X } from "lucide";
+import { Icon } from "../components/ui/Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -41,9 +43,7 @@ import { ChapterHeading } from "../components/ui/ChapterHeading";
 import { ConfirmPanel } from "../components/ui/ConfirmPanel";
 import { SkeletonPage } from "../components/ui/Skeleton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
-import XIcon from "../components/icons/x-icon";
 import { MorphIcon } from "morphicons/react";
-import { Plus, Minus } from "lucide";
 
 function flattenJournalPages(nodes: JournalTreeNode[], depth = 0): { id: string; label: string }[] {
   return nodes.flatMap((node) => [
@@ -55,8 +55,12 @@ function flattenJournalPages(nodes: JournalTreeNode[], depth = 0): { id: string;
 export function GroupMapPage() {
   const { id: groupId } = useParams<{ id: string }>();
   const toast = useToast();
-  const { data: group, isLoading: isLoadingGroup } = useGroupDetail(groupId!);
-  const { data: mapsList, isLoading: isLoadingMapsList } = useGroupMaps(groupId!);
+  const { data: group, isLoading: isLoadingGroup, isError: groupError } = useGroupDetail(groupId!);
+  const {
+    data: mapsList,
+    isLoading: isLoadingMapsList,
+    isError: mapsError,
+  } = useGroupMaps(groupId!);
   const { data: journal } = useGroupJournal(groupId!);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -79,7 +83,11 @@ export function GroupMapPage() {
       ? selectedMapId
       : (mapsList?.find((m) => m.isWorld)?.id ?? mapsList?.[0]?.id ?? null);
 
-  const { data: map, isLoading: isLoadingMap } = useGroupMap(groupId!, effectiveMapId);
+  const {
+    data: map,
+    isLoading: isLoadingMap,
+    isError: mapError,
+  } = useGroupMap(groupId!, effectiveMapId);
   const createMap = useCreateMap(groupId!);
   const replaceMapImage = useReplaceMapImage(groupId!);
 
@@ -88,9 +96,16 @@ export function GroupMapPage() {
     [mapsList],
   );
 
+  if (groupError || mapsError)
+    return (
+      <div className="page">
+        <EmptyState icon={MapIcon} title="No se han podido cargar los mapas." />
+      </div>
+    );
+
   if (isLoadingGroup || isLoadingMapsList || !group) {
     return (
-      <div className="mx-auto max-w-5xl px-6 py-10">
+      <div className="page">
         <SkeletonPage rows={4} />
       </div>
     );
@@ -190,25 +205,14 @@ export function GroupMapPage() {
   const hasMaps = !!mapsList && mapsList.length > 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
+    <div className="page">
       <datalist id="map-continents">
         {continents.map((c) => (
           <option key={c} value={c} />
         ))}
       </datalist>
 
-      <ChapterHeading
-        action={
-          <Link
-            to={`/groups/${groupId}`}
-            className="rounded-sm border border-rule px-3 py-1.5 text-ink transition-colors hover:border-rule-strong hover:bg-parchment-deep hover:text-ink"
-          >
-            Volver al grupo
-          </Link>
-        }
-      >
-        Mapa — {group.name}
-      </ChapterHeading>
+      <ChapterHeading>Mapas de campaña</ChapterHeading>
 
       {isMaster && (
         <input
@@ -231,33 +235,36 @@ export function GroupMapPage() {
             tabIndex={0}
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click();
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
             }}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
-            className={`cursor-pointer rounded-sm border border-dashed px-6 py-10 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood ${
-              isDraggingFile
-                ? "border-oxblood bg-parchment-deep/40"
-                : "border-rule-strong hover:bg-parchment-deep/40"
+            className={`cursor-pointer rounded-xl border border-dashed bg-surface px-6 py-16 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              isDraggingFile ? "border-accent bg-layer/40" : "border-rule-strong hover:bg-layer/40"
             }`}
           >
-            <p className="text-ink">Este grupo todavía no tiene un mapa.</p>
+            <Icon icon={ImageUp} className="mx-auto mb-4 text-accent" size={35} />
+            <p className="section-title">Sube el mapa del mundo</p>
             <p className="mt-1 text-sm text-ink-muted">
               {createMap.isPending
                 ? "Subiendo..."
-                : "Haz click aquí o arrastra una imagen para subirla (será el mapa del Mundo, se convierte a webp automáticamente)."}
+                : "Selecciona una imagen o arrástrala aquí. Después podrás añadir mapas de cada región."}
             </p>
           </div>
         ) : (
           <EmptyState
+            icon={MapIcon}
             title="Este grupo todavía no tiene un mapa."
-            description="El Master aún no ha subido el mapa del grupo."
+            description="Los mapas aparecerán aquí cuando los suba el máster."
           />
         )
       ) : (
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <div className="flex flex-col gap-3 sm:w-48 sm:shrink-0">
+        <div className="flex flex-col gap-5 md:flex-row">
+          <div className="flex flex-col gap-3 md:w-60 md:shrink-0">
             <MapTreeSidebar
               maps={mapsList ?? []}
               selectedMapId={effectiveMapId}
@@ -275,35 +282,49 @@ export function GroupMapPage() {
           </div>
 
           <div className="min-w-0 flex-1">
-            {isMaster && map && (
-              <p className="mb-2 text-sm text-ink-muted">
-                {map.title}
-                {map.continent ? ` · ${map.continent}` : ""} —{" "}
-                {isAddPinMode
-                  ? "haz click en el mapa para situar el pin, luego rellena los datos."
-                  : "arrastra para mover, rueda o pellizca para ampliar. Suelta una imagen encima para reemplazarlo."}
-              </p>
-            )}
-
-            {isMaster && map && (
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  isLoading={replaceMapImage.isPending}
-                  loadingText="Subiendo..."
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Actualizar imagen
-                </Button>
-                <Button variant="ghost" onClick={() => setIsEditingMap((v) => !v)}>
-                  {isEditingMap ? "Cerrar edición" : "Editar mapa"}
-                </Button>
-                <Button
-                  variant={isAddPinMode ? "danger" : "ghost"}
-                  onClick={handleToggleAddPinMode}
-                >
-                  {isAddPinMode ? "Cancelar pin" : "Añadir pin"}
-                </Button>
+            {map && (
+              <div className="mb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="section-title">{map.title}</h2>
+                  {isMaster && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        title="Actualizar imagen"
+                        aria-label="Actualizar imagen"
+                        isLoading={replaceMapImage.isPending}
+                        loadingText="Subiendo…"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Icon icon={ImageUp} size={16} />{" "}
+                        <span className="hidden sm:inline">Actualizar imagen</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        title="Editar mapa"
+                        aria-label={isEditingMap ? "Cerrar edición" : "Editar mapa"}
+                        onClick={() => setIsEditingMap((v) => !v)}
+                      >
+                        <Icon icon={Pencil} size={16} />{" "}
+                        <span className="hidden sm:inline">
+                          {isEditingMap ? "Cerrar edición" : "Editar mapa"}
+                        </span>
+                      </Button>
+                      <Button
+                        variant={isAddPinMode ? "secondary" : "primary"}
+                        onClick={handleToggleAddPinMode}
+                      >
+                        <Icon icon={MapPinPlus} size={16} />
+                        {isAddPinMode ? "Cancelar pin" : "Añadir pin"}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <p className={`mt-3 text-sm ${isAddPinMode ? "text-accent" : "text-ink-muted"}`}>
+                  {isAddPinMode
+                    ? "Elige un punto del mapa para colocar el pin."
+                    : "Arrastra para moverte. Usa la rueda o pellizca para cambiar el zoom."}
+                </p>
               </div>
             )}
 
@@ -320,7 +341,9 @@ export function GroupMapPage() {
               />
             )}
 
-            {!map || isLoadingMap ? (
+            {mapError ? (
+              <EmptyState icon={MapIcon} title="No se ha podido abrir este mapa." />
+            ) : !map || isLoadingMap ? (
               <div className="flex h-[40vh] items-center justify-center text-ink-muted">
                 Cargando mapa...
               </div>
@@ -338,8 +361,8 @@ export function GroupMapPage() {
                   // TransformWrapper nunca volvía a recalcular, dejando el mapa
                   // descuadrado la primera vez que se abría cada mapa.
                   style={{ aspectRatio: `${map.width} / ${map.height}`, maxHeight: "70vh" }}
-                  className={`relative mx-auto w-fit max-w-full select-none overflow-hidden rounded-sm border transition-colors ${
-                    isDraggingFile ? "border-oxblood" : "border-rule-strong"
+                  className={`relative isolate mx-auto w-fit max-w-full select-none overflow-hidden rounded-xl border transition-colors ${
+                    isDraggingFile ? "border-accent" : "border-rule-strong"
                   }`}
                 >
                   <TransformWrapper
@@ -392,7 +415,7 @@ export function GroupMapPage() {
                                   setEditingPinId(null);
                                   setSelectedPinId(selectedPinId === pin.id ? null : pin.id);
                                 }}
-                                className="h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-parchment bg-oxblood shadow-md transition-transform hover:scale-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+                                className="h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-accent shadow-md transition-transform hover:scale-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                               />
                             </FixedScale>
                           </div>
@@ -406,7 +429,7 @@ export function GroupMapPage() {
                             className="pointer-events-none absolute z-10"
                           >
                             <FixedScale>
-                              <div className="h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-oxblood bg-parchment" />
+                              <div className="h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-canvas" />
                             </FixedScale>
                           </div>
                         )}
@@ -500,7 +523,7 @@ export function GroupMapPage() {
 }
 
 const ZOOM_BUTTON_CLASSES =
-  "flex h-8 w-8 items-center justify-center rounded-sm border border-rule-strong bg-parchment-panel leading-none text-ink shadow-[0_2px_8px_-2px_rgba(0,0,0,0.3)] hover:bg-parchment-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood";
+  "flex h-8 w-8 items-center justify-center rounded-sm border border-rule-strong bg-surface leading-none text-ink shadow-[0_2px_8px_-2px_rgba(0,0,0,0.3)] hover:bg-layer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * Sustituye a `KeepScale` de la librería: esta contra-escala un hijo para
@@ -537,7 +560,7 @@ function FixedScale({ children }: { children: React.ReactNode }) {
 function MapZoomControls() {
   const { zoomIn, zoomOut, resetTransform } = useControls();
   return (
-    <div className="absolute right-2 top-2 z-30 flex flex-col gap-1">
+    <div className="absolute right-2 top-2 z-30 flex gap-1 sm:flex-col">
       <button
         type="button"
         onClick={() => zoomIn()}
@@ -561,7 +584,7 @@ function MapZoomControls() {
         title="Restablecer vista"
         className={`${ZOOM_BUTTON_CLASSES} text-xs`}
       >
-        ⤾
+        <Icon icon={RotateCcw} size={15} />
       </button>
     </div>
   );
@@ -806,20 +829,20 @@ function PinPopup({
   return (
     <Card className="w-56 !p-3 text-left shadow-xl">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-display text-sm tracking-wide text-oxblood">{pin.title}</h3>
+        <h3 className="font-display text-sm tracking-wide text-accent">{pin.title}</h3>
         <button
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
           className="shrink-0 text-ink-muted hover:text-ink"
         >
-          <XIcon size={14} />
+          <Icon icon={X} size={14} />
         </button>
       </div>
       {pin.journalPageId && (
         <Link
           to={`/groups/${groupId}/journal/${pin.journalPageId}`}
-          className="mt-1 block text-sm text-oxblood underline underline-offset-2 hover:text-oxblood-dark"
+          className="mt-1 block text-sm text-accent underline underline-offset-2 hover:text-ink"
         >
           Leer más en el diario →
         </Link>
@@ -828,7 +851,7 @@ function PinPopup({
         <button
           type="button"
           onClick={onGoToLinkedMap}
-          className="mt-1 block text-left text-sm text-oxblood underline underline-offset-2 hover:text-oxblood-dark"
+          className="mt-1 block text-left text-sm text-accent underline underline-offset-2 hover:text-ink"
         >
           Ir a {linkedMap.title} →
         </button>

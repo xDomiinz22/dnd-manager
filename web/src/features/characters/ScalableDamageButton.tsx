@@ -67,7 +67,7 @@ export function ScalableDamageButton({
               ? action.higherLevelText
               : "Tirar como si se lanzara con un hueco de este nivel"
           }
-          className="rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-xs text-ink outline-none focus:border-oxblood"
+          className="rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
         >
           {/* A13: acotado a huecos que el personaje tiene de verdad — antes
               siempre ofrecía nv1-7 aunque solo hubiera huecos hasta nv1. */}

@@ -33,29 +33,30 @@ export function NewJournalPageForm({
 
   function onSubmit(values: CreateJournalPageInput) {
     onCreate(values);
-    onDone();
   }
 
   return (
     <Card as="form" onSubmit={handleSubmit(onSubmit)} noValidate className="mb-4">
       <TextField
         label="Título de la página"
-        hideLabel
-        placeholder="Título de la página"
+        autoFocus
+        placeholder="El encuentro en el puente"
         error={errors.title?.message}
         {...register("title")}
       />
       <TextAreaField
         label="Contenido"
-        hideLabel
-        rows={4}
+        rows={7}
         className="font-mono text-sm"
-        placeholder="Contenido (markdown, [[Wiki-links]] permitidos)"
+        placeholder="Escribe en Markdown y enlaza otras páginas con [[título]]."
         error={errors.bodyMarkdown?.message}
         {...register("bodyMarkdown")}
       />
       <Button type="submit" isLoading={isPending} loadingText="Creando...">
         Crear página
+      </Button>
+      <Button variant="ghost" className="ml-2" onClick={onDone} disabled={isPending}>
+        Cancelar
       </Button>
     </Card>
   );

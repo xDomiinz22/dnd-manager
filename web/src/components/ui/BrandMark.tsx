@@ -1,30 +1,29 @@
-/**
- * Sello del tomo: silueta de d20 (el dado más reconocible de D&D) en oxblood
- * con borde dorado, con un tomo abierto en pergamino en el centro — combina
- * el dado (D&D) con el tomo (Manager). Mismo dibujo que `public/favicon.svg`.
- */
-export function BrandMark({ className = "h-7 w-7" }: { className?: string }) {
+/** Un portal apuntado, una estrella y el camino hasta el umbral. */
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <polygon
-        points="32,3 57.2,17.5 57.2,46.5 32,61 6.8,46.5 6.8,17.5"
-        fill="#6B1620"
-        stroke="#A8792B"
-        strokeWidth="2.5"
-      />
-      <g stroke="#8B2430" strokeWidth="1" opacity="0.55">
-        <line x1="32" y1="32" x2="32" y2="3" />
-        <line x1="32" y1="32" x2="57.2" y2="17.5" />
-        <line x1="32" y1="32" x2="57.2" y2="46.5" />
-        <line x1="32" y1="32" x2="32" y2="61" />
-        <line x1="32" y1="32" x2="6.8" y2="46.5" />
-        <line x1="32" y1="32" x2="6.8" y2="17.5" />
-      </g>
-      <g fill="#F0E4C8">
-        <path d="M32 23 C 27 20, 19 19, 15.5 21.5 L 15.5 40 C 19 37.5, 27 38.5, 32 42 Z" />
-        <path d="M32 23 C 37 20, 45 19, 48.5 21.5 L 48.5 40 C 45 37.5, 37 38.5, 32 42 Z" />
-      </g>
-      <line x1="32" y1="23" x2="32" y2="42" stroke="#A8792B" strokeWidth="1.3" />
+    <svg viewBox="0 0 48 52" className={className} aria-hidden="true" fill="currentColor">
+      <path d="M3 42V23Q3 12 24 0Q45 12 45 23V42L41 40V23Q41 13.5 24 3.8Q7 13.5 7 23V40Z" />
+      <path d="M10 39V23Q10 15 24 7Q38 15 38 23V39L35.8 38V23Q35.8 16.4 24 9.3Q12.2 16.4 12.2 23V38Z" />
+      <path d="M24 13Q25.3 24.7 34 25.4Q25.3 26.4 24 37Q22.7 26.4 14 25.4Q22.7 24.7 24 13ZM17 37H31L34 39H14ZM12 41H36L40 44H8ZM6 46H42L48 50H0Z" />
     </svg>
+  );
+}
+
+export function Wordmark() {
+  return (
+    <span className="wordmark">
+      <BrandMark />
+      Umbral
+    </span>
+  );
+}
+
+export function StarRule() {
+  return (
+    <span className="star-rule" aria-hidden="true">
+      <svg width="48" height="20" viewBox="0 0 48 20" fill="currentColor">
+        <path d="M24 0Q25 9 32 10Q25 11 24 20Q23 11 16 10Q23 9 24 0M6 6L9 10L6 14L3 10ZM42 6L45 10L42 14L39 10Z" />
+      </svg>
+    </span>
   );
 }

@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>D&D Manager</title>
+    <title>Umbral · Tu mesa de rol</title>
+    <meta
+      name="description"
+      content="Organiza las campañas de tu grupo de D&amp;D 5e. Consulta fichas y mapas, escribe en el diario y tira los dados en directo con tu mesa."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
       // Aplica el tema antes del primer pintado (mismo criterio que
@@ -12,25 +16,12 @@
       (function () {
         try {
           var stored = window.localStorage.getItem("theme");
-          var theme =
-            stored === "light" || stored === "dark"
-              ? stored
-              : window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light";
-          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.dataset.theme = stored === "light" ? "light" : "dark";
         } catch {
-          // localStorage bloqueado (modo privado estricto, etc.) — se queda
-          // en el tema claro por defecto, sin romper la carga de la página.
+          // Sin almacenamiento se usa la paleta nocturna de la marca.
         }
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

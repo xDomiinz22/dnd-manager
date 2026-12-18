@@ -184,18 +184,16 @@ export function DiceOverlayProvider({ children }: { children: ReactNode }) {
           <div
             className={`absolute inset-x-0 bottom-[12%] flex justify-center px-4 transition-opacity duration-[400ms] ease-out ${fading ? "opacity-0" : "opacity-100"}`}
           >
-            <div className="max-w-sm rounded-sm border-2 border-gold bg-parchment-panel/95 px-6 py-4 text-center shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+            <div className="max-w-sm rounded-sm border-2 border-gold bg-surface/95 px-6 py-4 text-center shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)] backdrop-blur-sm">
               <p className="text-sm text-ink">
-                <span className="font-semibold text-oxblood">
+                <span className="font-semibold text-accent">
                   {result.characterName ?? "Tirada"}
                 </span>
                 {" — "}
                 {result.label}
               </p>
               <p className="mt-1 text-xs text-ink-muted">{formatBreakdown(result)}</p>
-              <p className="mt-1 font-display text-4xl font-semibold text-oxblood">
-                {result.total}
-              </p>
+              <p className="mt-1 font-display text-4xl font-semibold text-accent">{result.total}</p>
             </div>
           </div>
         )}

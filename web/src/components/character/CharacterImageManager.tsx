@@ -1,3 +1,5 @@
+import { Camera, Check, X } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import {
   useCharacterImages,
@@ -8,8 +10,6 @@ import {
 import { useModalTransition } from "../../lib/useMountTransition";
 import { Button } from "../ui/Button";
 import { toErrorMessage, useToast } from "../ui/Toast";
-import CheckedIcon from "../icons/checked-icon";
-import XIcon from "../icons/x-icon";
 
 const MODAL_TRANSITION_MS = 150;
 
@@ -25,10 +25,16 @@ export function CharacterImageManager({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="mt-3">
-      <Button variant="secondary" onClick={() => setOpen(true)}>
-        Cambiar imagen
-      </Button>
+    <div>
+      <button
+        type="button"
+        className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border border-rule-strong bg-surface text-ink shadow-lg hover:text-accent"
+        aria-label="Cambiar imagen"
+        title="Cambiar imagen"
+        onClick={() => setOpen(true)}
+      >
+        <Icon icon={Camera} size={16} />
+      </button>
       {open && (
         <CharacterImageModal
           characterId={characterId}
@@ -112,7 +118,7 @@ function CharacterImageModal({
         aria-modal="true"
         aria-label="Imágenes del personaje"
         onClick={(e) => e.stopPropagation()}
-        className={`relative flex max-h-[80vh] w-full max-w-sm flex-col rounded-sm border border-rule/70 bg-parchment-panel/80 p-6 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 ${
+        className={`relative flex max-h-[80vh] w-full max-w-sm flex-col rounded-sm border border-rule/70 bg-surface/80 p-6 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 ${
           visible ? "scale-100 opacity-100" : "scale-95 opacity-0"
         }`}
       >
@@ -120,12 +126,12 @@ function CharacterImageModal({
           type="button"
           onClick={close}
           aria-label="Cerrar"
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-parchment-deep/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-layer/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <XIcon size={16} />
+          <Icon icon={X} size={16} />
         </button>
 
-        <h2 className="mb-3 font-display text-sm tracking-wide text-oxblood">
+        <h2 className="mb-3 font-display text-sm tracking-wide text-accent">
           Imágenes del personaje
         </h2>
 
@@ -140,10 +146,8 @@ function CharacterImageModal({
                       type="button"
                       onClick={() => !isActive && handleSetMain(img.id)}
                       title={isActive ? "Imagen principal" : "Marcar como principal"}
-                      className={`aspect-square w-full overflow-hidden rounded-sm border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood ${
-                        isActive
-                          ? "border-oxblood"
-                          : "border-rule-strong hover:bg-parchment-deep/40"
+                      className={`aspect-square w-full overflow-hidden rounded-sm border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                        isActive ? "border-accent" : "border-rule-strong hover:bg-layer/40"
                       }`}
                     >
                       <img
@@ -157,32 +161,34 @@ function CharacterImageModal({
                         type="button"
                         onClick={() => setConfirmingId(img.id)}
                         aria-label="Borrar imagen"
-                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-oxblood-dark text-ivory opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-on-accent opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
                       >
-                        <XIcon size={12} />
+                        <Icon icon={X} size={12} />
                       </button>
                     )}
                     {confirmingId === img.id && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-sm bg-abyss/80 p-1 text-center">
-                        <span className="text-[0.65rem] leading-tight text-ivory">¿Borrar?</span>
+                        <span className="text-[0.65rem] leading-tight text-on-accent">
+                          ¿Borrar?
+                        </span>
                         <div className="flex gap-1">
                           <button
                             type="button"
                             onClick={() => handleDelete(img.id)}
                             disabled={deleteImage.isPending}
                             aria-label="Confirmar borrado"
-                            className="flex h-5 w-5 items-center justify-center rounded-full bg-oxblood-dark text-ivory hover:bg-oxblood disabled:opacity-50"
+                            className="flex h-5 w-5 items-center justify-center rounded-full bg-danger text-on-accent hover:bg-accent disabled:opacity-50"
                           >
-                            <CheckedIcon size={12} />
+                            <Icon icon={Check} size={12} />
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmingId(null)}
                             disabled={deleteImage.isPending}
                             aria-label="Cancelar"
-                            className="flex h-5 w-5 items-center justify-center rounded-full bg-parchment-panel text-ink hover:bg-parchment disabled:opacity-50"
+                            className="flex h-5 w-5 items-center justify-center rounded-full bg-surface text-ink hover:bg-canvas disabled:opacity-50"
                           >
-                            <XIcon size={12} />
+                            <Icon icon={X} size={12} />
                           </button>
                         </div>
                       </div>

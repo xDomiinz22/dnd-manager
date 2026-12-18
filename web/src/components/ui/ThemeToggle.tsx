@@ -61,9 +61,7 @@ function circleClipPath(
  *    no son dos SVG que se intercambian de golpe, es la misma silueta
  *    deformándose de una a otra. `<MorphIcon icon={...}>` anima solo con
  *    que cambie la prop `icon` (modo "uncontrolled" de la librería), así
- *    que no hace falta ningún ref ni disparo manual — a diferencia de los
- *    demás iconos de esta app (itshover.com), que si necesitan un
- *    `startAnimation()` explícito.
+ *    que no hace falta ningún ref.
  *
  * 2. El cambio de tema en sí (la paleta de toda la página) tampoco es
  *    instantáneo: usa la View Transitions API para expandir un círculo
@@ -174,7 +172,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
       title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
-      className="flex h-9 w-9 items-center justify-center rounded-sm border border-rule text-ink-muted transition-colors hover:border-rule-strong hover:bg-parchment-deep hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+      className="icon-btn theme-toggle"
     >
       <MorphIcon icon={theme === "dark" ? Sun : Moon} size={20} spring="smooth" />
     </button>

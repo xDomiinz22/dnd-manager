@@ -1,3 +1,6 @@
+import { Pencil, Plus, Search, Skull, Trash2, Upload, X } from "lucide";
+import { Icon } from "../components/ui/Icon";
+import { normalizeSearch } from "../lib/text";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -33,9 +36,7 @@ import { ChapterHeading } from "../components/ui/ChapterHeading";
 import { ConfirmPanel } from "../components/ui/ConfirmPanel";
 import { SkeletonPage } from "../components/ui/Skeleton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
-import XIcon from "../components/icons/x-icon";
 import { MorphIcon } from "morphicons/react";
-import { Plus } from "lucide";
 
 const EMPTY_ENEMY: CreateEnemyInput = {
   name: "",
@@ -48,36 +49,48 @@ const EMPTY_ENEMY: CreateEnemyInput = {
 export function GroupEnemiesPage() {
   const { id } = useParams<{ id: string }>();
   const groupId = id!;
-  const { data: group, isLoading: loadingGroup } = useGroupDetail(groupId);
-  const { data: enemies, isLoading: loadingEnemies } = useEnemies(groupId);
+  const { data: group, isLoading: loadingGroup, isError: groupError } = useGroupDetail(groupId);
+  const { data: enemies, isLoading: loadingEnemies, isError: enemiesError } = useEnemies(groupId);
+  const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  if (groupError || enemiesError)
+    return (
+      <div className="page">
+        <EmptyState title="No se han podido cargar los enemigos." />
+      </div>
+    );
+
   if (loadingGroup || loadingEnemies || !group || !enemies) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-10">
+      <div className="page page-narrow">
         <SkeletonPage rows={4} />
       </div>
     );
   }
 
   const isMaster = group.role === "MASTER";
+  const filtered = enemies.filter(({ enemy }) =>
+    normalizeSearch(enemy.name).includes(normalizeSearch(query.trim())),
+  );
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
+    <div className="page page-narrow">
       <ChapterHeading
         action={
           isMaster ? (
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="ghost"
+                variant={creating ? "secondary" : "primary"}
                 onClick={() => {
                   setImporting(false);
                   setCreating((v) => !v);
                 }}
               >
+                {!creating && <Icon icon={Plus} size={16} />}
                 {creating ? "Cancelar" : "Crear enemigo"}
               </Button>
               <Button
@@ -87,55 +100,103 @@ export function GroupEnemiesPage() {
                   setImporting((v) => !v);
                 }}
               >
+                {!importing && <Icon icon={Upload} size={16} />}
                 {importing ? "Cancelar" : "Importar .md"}
               </Button>
             </div>
           ) : undefined
         }
       >
-        Enemigos de {group.name}
+        Enemigos <span className="section-count">{enemies.length}</span>
       </ChapterHeading>
 
       {creating && <QuickCreateForm groupId={groupId} onDone={() => setCreating(false)} />}
       {importing && <ImportEnemyForm groupId={groupId} onDone={() => setImporting(false)} />}
 
+      {enemies.length > 0 && (
+        <div className="relative mb-5 max-w-sm">
+          <Icon
+            icon={Search}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+          />
+          <TextField
+            type="search"
+            label="Buscar enemigo"
+            hideLabel
+            className="pl-10"
+            placeholder="Buscar enemigo"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      )}
       {enemies.length === 0 ? (
         <EmptyState
+          icon={Skull}
           title="Aún no hay enemigos en este grupo."
-          description={isMaster ? "Crea uno rápido o importa un .md de Foundry." : undefined}
+          description={
+            isMaster
+              ? "Crea un enemigo o importa una ficha de Foundry para preparar el próximo combate."
+              : undefined
+          }
         />
+      ) : filtered.length === 0 ? (
+        <EmptyState title="No hay enemigos que coincidan con la búsqueda." />
       ) : (
-        <ul className="space-y-2">
-          {enemies.map((item) => {
+        <ul className="space-y-3">
+          {filtered.map((item) => {
             const { id: enemyId, name, portraitUrl } = item.enemy;
             return (
-              <li key={enemyId} className="rounded-sm border border-rule bg-parchment-panel p-4">
+              <li key={enemyId} className="panel p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <PortraitCircle url={portraitUrl} name={name} size={48} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{name}</p>
+                    <p className="font-display text-lg font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                      {name}
+                    </p>
                     {item.access === "FULL" && (
-                      <p className="truncate text-sm text-ink-muted">
-                        PG {item.enemy.maxHp} · CA {item.enemy.armorClass ?? "—"} · Iniciativa{" "}
-                        {item.enemy.initiativeBonus >= 0 ? "+" : ""}
-                        {item.enemy.initiativeBonus}
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-muted sm:text-sm">
+                        <span>PG {item.enemy.maxHp}</span>
+                        <span>CA {item.enemy.armorClass ?? "—"}</span>
+                        <span>
+                          Iniciativa {item.enemy.initiativeBonus >= 0 ? "+" : ""}
+                          {item.enemy.initiativeBonus}
+                        </span>
                       </p>
                     )}
                   </div>
                   {isMaster && item.access === "FULL" && (
-                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setEditingId(editingId === enemyId ? null : enemyId)}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Editar enemigo"
+                        aria-label={`Editar a ${name}`}
+                        aria-expanded={editingId === enemyId}
+                        onClick={() => {
+                          setDeletingId(null);
+                          setEditingId(editingId === enemyId ? null : enemyId);
+                        }}
                       >
-                        {editingId === enemyId ? "Cerrar" : "Editar"}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        onClick={() => setDeletingId(deletingId === enemyId ? null : enemyId)}
+                        {editingId === enemyId ? (
+                          <Icon icon={X} size={16} />
+                        ) : (
+                          <Icon icon={Pencil} size={17} />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn hover:text-danger"
+                        title="Borrar enemigo"
+                        aria-label={`Borrar a ${name}`}
+                        aria-expanded={deletingId === enemyId}
+                        onClick={() => {
+                          setEditingId(null);
+                          setDeletingId(deletingId === enemyId ? null : enemyId);
+                        }}
                       >
-                        Borrar
-                      </Button>
+                        <Icon icon={Trash2} size={17} />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -202,8 +263,8 @@ function QuickAttackFields({
               wrapperClassName="mb-0 w-24"
               {...register(`quickAttacks.${index}.damageFormula` as const)}
             />
-            <Button variant="danger" onClick={() => remove(index)}>
-              <XIcon size={14} />
+            <Button variant="danger" aria-label="Quitar ataque" onClick={() => remove(index)}>
+              <Icon icon={X} size={14} />
             </Button>
           </div>
         ))}
@@ -405,13 +466,13 @@ function EditEnemyPanel({
                 type="button"
                 onClick={() => deleteImage.mutate(img.id)}
                 aria-label="Borrar imagen"
-                className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-oxblood text-ivory"
+                className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-on-accent"
               >
-                <XIcon size={12} />
+                <Icon icon={X} size={12} />
               </button>
             </div>
           ))}
-          <label className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-sm border border-dashed border-rule-strong text-ink-muted hover:bg-parchment-deep">
+          <label className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-sm border border-dashed border-rule-strong text-ink-muted hover:bg-layer">
             <MorphIcon icon={Plus} size={18} />
             <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
           </label>

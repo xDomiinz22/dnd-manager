@@ -1,11 +1,12 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterInput } from "@dnd-manager/shared";
 import { useRegister } from "../features/auth/hooks";
-import { TextField } from "../components/ui/TextField";
+import { AuthLayout, AuthField } from "../components/AuthLayout";
+import { ArrowRight } from "lucide";
+import { Icon } from "../components/ui/Icon";
 import { Button } from "../components/ui/Button";
-import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
 
 export function RegisterPage() {
@@ -26,56 +27,43 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-parchment text-ink">
-      <div className="w-full max-w-sm rounded-sm border border-rule bg-parchment-panel p-8 shadow-[inset_0_0_28px_-6px_rgb(from_var(--color-oxblood)_r_g_b/0.22)]">
-        <h1 className="mb-1 font-display text-2xl tracking-wide text-oxblood">Crear cuenta</h1>
-        <div className="chapter-rule mb-6" />
+    <AuthLayout signup>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <AuthField
+          label="Correo electrónico"
+          autoComplete="email"
+          placeholder="tu@ejemplo.com"
+          type="email"
+          error={errors.email?.message}
+          {...registerField("email")}
+        />
+        <AuthField
+          label="Nombre de usuario"
+          autoComplete="username"
+          placeholder="Tu nombre en la mesa"
+          type="text"
+          error={errors.username?.message}
+          {...registerField("username")}
+        />
+        <AuthField
+          label="Contraseña"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Mínimo 8 caracteres"
+          error={errors.password?.message}
+          {...registerField("password")}
+        />
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
-          <TextField
-            label="Email"
-            type="email"
-            error={errors.email?.message}
-            {...registerField("email")}
-          />
-          <TextField
-            label="Username"
-            type="text"
-            error={errors.username?.message}
-            {...registerField("username")}
-          />
-          <TextField
-            label="Contraseña"
-            type="password"
-            error={errors.password?.message}
-            {...registerField("password")}
-          />
-
-          <Button
-            type="submit"
-            isLoading={register.isPending}
-            loadingText="Creando..."
-            className="w-full"
-          >
-            Crear cuenta
-          </Button>
-        </form>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-ink-muted">
-          <div className="h-px flex-1 bg-rule" />
-          o
-          <div className="h-px flex-1 bg-rule" />
-        </div>
-
-        <GoogleSignInButton text="signup_with" />
-
-        <p className="mt-4 text-center text-sm text-ink-muted">
-          ¿Ya tienes cuenta?{" "}
-          <Link to="/login" className="text-oxblood hover:underline">
-            Inicia sesión
-          </Link>
-        </p>
-      </div>
-    </main>
+        <Button
+          type="submit"
+          isLoading={register.isPending}
+          loadingText="Creando..."
+          className="w-full"
+        >
+          Crear cuenta
+          <Icon icon={ArrowRight} size={19} />
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }
