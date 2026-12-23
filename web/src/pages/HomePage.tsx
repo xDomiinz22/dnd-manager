@@ -39,7 +39,7 @@ export function HomePage() {
           </div>
           {isLoading ? (
             <SkeletonPage rows={2} />
-          ) : isError ? (
+          ) : isError && !characters ? (
             <EmptyState title="No se han podido cargar tus fichas." />
           ) : characters?.length ? (
             <ul className="panel divide-y divide-rule">

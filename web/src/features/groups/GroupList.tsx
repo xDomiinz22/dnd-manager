@@ -67,7 +67,7 @@ export function GroupList({
 export function MyGroups() {
   const { data: groups, isLoading, isError } = useGroups();
   if (isLoading) return <SkeletonPage rows={2} />;
-  if (isError) return <EmptyState title="No se han podido cargar tus grupos." />;
+  if (isError && !groups) return <EmptyState title="No se han podido cargar tus grupos." />;
   if (!groups?.length)
     return (
       <EmptyState

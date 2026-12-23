@@ -57,7 +57,8 @@ export function GroupEnemiesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  if (groupError || enemiesError)
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if ((groupError && !group) || (enemiesError && !enemies))
     return (
       <div className="page">
         <EmptyState title="No se han podido cargar los enemigos." />

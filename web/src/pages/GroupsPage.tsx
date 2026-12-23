@@ -20,7 +20,7 @@ export function GroupsPage() {
     <div className="page">
       <ChapterHeading action={<GroupActions />}>Mis grupos</ChapterHeading>
       {isLoading && <SkeletonPage rows={2} />}
-      {isError && <EmptyState title="No se han podido cargar los grupos." />}
+      {isError && !groups && <EmptyState title="No se han podido cargar los grupos." />}
       {groups?.length === 0 && (
         <EmptyState
           icon={UsersRound}

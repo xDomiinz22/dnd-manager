@@ -100,6 +100,8 @@ function peekPreview(message: ChatMessageDto): { top: string; bottom: string } {
  * para que los diálogos y el reproductor mantengan su orden de apilamiento. */
 interface ChatDockPanelProps {
   group: GroupDetail;
+  /** false fuera del grupo: no se muestra ni consulta nada, pero conserva su estado. */
+  active: boolean;
   mobile: boolean;
   triggerSlot: HTMLElement | null;
   mobileOpen: boolean;
@@ -114,6 +116,7 @@ interface ChatDockPanelProps {
 
 export function ChatDockPanel({
   group,
+  active,
   mobile,
   triggerSlot,
   mobileOpen,
@@ -122,8 +125,8 @@ export function ChatDockPanel({
 }: ChatDockPanelProps) {
   const gid = group.id;
   const { user } = useAuth();
-  const { data: session } = useChatSession(gid);
-  const { data: messages } = useChatMessages(gid, { enabled: !!session });
+  const { data: session } = useChatSession(active ? gid : "");
+  const { data: messages } = useChatMessages(gid, { enabled: active && !!session });
   const startSession = useStartSession(gid);
   const endSession = useEndSession(gid);
   const sendMessage = useSendChatMessage(gid);
@@ -143,6 +146,10 @@ export function ChatDockPanel({
   // sino "qué categoría del menú fijo estoy usando ahora mismo".
   const [rollCategory, setRollCategory] = useState<Category | null>(null);
 
+  // Si el máster finaliza la partida con la bandeja de tiradas abierta, se
+  // descarta la categoría: si no, la hoja móvil seguiría inerte.
+  if (session === null && rollCategory) setRollCategory(null);
+
   const lastMessage = messages?.at(-1);
   const panelOpen = mobile ? mobileOpen : !collapsed;
   const [lastSeenId, setLastSeenId] = useState<string | null>(null);
@@ -161,7 +168,7 @@ export function ChatDockPanel({
   const panelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = panelRef.current;
-    if (!el || collapsed || mobile) {
+    if (!active || !el || collapsed || mobile) {
       onDockWidthChange(0);
       return;
     }
@@ -174,12 +181,12 @@ export function ChatDockPanel({
       observer.disconnect();
       onDockWidthChange(0);
     };
-  }, [collapsed, mobile, onDockWidthChange]);
+  }, [active, collapsed, mobile, onDockWidthChange]);
 
   // En escritorio se puede trabajar en la ficha sin perder de vista el chat.
   // En pantallas intermedias el chat se superpone y se cierra al pulsar fuera.
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!active || !panelOpen) return;
     function handleOutside(event: PointerEvent) {
       if (
         !collapsed &&
@@ -205,7 +212,7 @@ export function ChatDockPanel({
       document.removeEventListener("pointerdown", handleOutside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [collapsed, panelOpen, mobileOpen, onMobileOpenChange, rollCategory, triggerSlot]);
+  }, [active, collapsed, panelOpen, mobileOpen, onMobileOpenChange, rollCategory, triggerSlot]);
 
   // Hoja móvil y bandeja de tiradas: montadas siempre que estén "de camino"
   // a abrirse o cerrarse (no solo mientras open === true), para que la
@@ -218,6 +225,8 @@ export function ChatDockPanel({
     !!(mobileOpen && rollCategory && session),
     SHEET_TRANSITION_MS,
   );
+
+  if (!active) return null;
 
   const isMaster = group.role === "MASTER";
 

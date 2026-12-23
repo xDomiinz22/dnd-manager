@@ -78,7 +78,8 @@ export function GroupDetailPage() {
   const [settings, setSettings] = useState<"invite" | "dice" | null>(null);
   const [confirmingCode, setConfirmingCode] = useState(false);
 
-  if (isError)
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if (isError && !group)
     return (
       <div className="page">
         <EmptyState

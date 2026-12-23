@@ -168,9 +168,7 @@ function CharacterImageModal({
                     )}
                     {confirmingId === img.id && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-sm bg-abyss/80 p-1 text-center">
-                        <span className="text-[0.65rem] leading-tight text-on-accent">
-                          ¿Borrar?
-                        </span>
+                        <span className="text-[0.65rem] leading-tight text-ivory">¿Borrar?</span>
                         <div className="flex gap-1">
                           <button
                             type="button"

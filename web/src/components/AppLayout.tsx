@@ -12,7 +12,7 @@ import {
 } from "lucide";
 import { SkeletonPage } from "./ui/Skeleton";
 import { Suspense, useEffect, useRef, useState, type RefCallback } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLogout } from "../features/auth/hooks";
 import {
@@ -23,6 +23,7 @@ import { useGroupDetail } from "../features/groups/hooks";
 import { useCurrentGroupId } from "../features/chat/useCurrentGroupId";
 import { ChatDockPanel } from "../features/chat/ChatDockPanel";
 import { useCloseOnOutsideClick } from "../lib/useCloseOnOutsideClick";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { MiniPlayerBar } from "./music/MiniPlayerBar";
 import { TempQueueLauncher } from "./music/TempQueueLauncher";
 import { Wordmark } from "./ui/BrandMark";
@@ -161,7 +162,12 @@ export function AppLayout() {
 function AppLayoutContent() {
   const { containerRef } = useAmbientPlayerContext();
   const groupId = useCurrentGroupId();
+  const { pathname } = useLocation();
   const { data: group } = useGroupDetail(groupId ?? "");
+  // El chat sigue montado (oculto) al salir del grupo o mientras carga una
+  // ficha, para no perder el borrador ni qué mensajes se han leído.
+  const [chatGroup, setChatGroup] = useState<GroupDetail | null>(null);
+  if (group && group !== chatGroup) setChatGroup(group);
   const [activeMobileSheet, setActiveMobileSheet] = useState<MobileSheet>(null);
   const [mobile, setMobile] = useState(() => window.matchMedia("(width < 40rem)").matches);
   useEffect(() => {
@@ -205,7 +211,9 @@ function AppLayoutContent() {
               </div>
             }
           >
-            <Outlet />
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
           </Suspense>
         </main>
       </div>
@@ -214,10 +222,11 @@ function AppLayoutContent() {
         mobileOpen={activeMobileSheet === "queue"}
         onMobileOpenChange={(open) => setActiveMobileSheet(open ? "queue" : null)}
       />
-      {group && (
+      {chatGroup && (
         <ChatDockPanel
-          key={group.id}
-          group={group}
+          key={chatGroup.id}
+          group={chatGroup}
+          active={!!group}
           mobile={mobile}
           triggerSlot={chatSlot}
           mobileOpen={activeMobileSheet === "chat"}

@@ -1,46 +1,48 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { SkeletonPage } from "./components/ui/Skeleton";
 import { Routes, Route, useLocation, type Location } from "react-router-dom";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { lazyWithReload } from "./lib/lazyWithReload";
 
-const AppLayout = lazy(() =>
+const AppLayout = lazyWithReload(() =>
   import("./components/AppLayout").then((module) => ({ default: module.AppLayout })),
 );
-const HomePage = lazy(() =>
+const HomePage = lazyWithReload(() =>
   import("./pages/HomePage").then((module) => ({ default: module.HomePage })),
 );
-const GroupsPage = lazy(() =>
+const GroupsPage = lazyWithReload(() =>
   import("./pages/GroupsPage").then((module) => ({ default: module.GroupsPage })),
 );
-const GroupDetailPage = lazy(() =>
+const GroupDetailPage = lazyWithReload(() =>
   import("./pages/GroupDetailPage").then((module) => ({ default: module.GroupDetailPage })),
 );
-const MyCharactersPage = lazy(() =>
+const MyCharactersPage = lazyWithReload(() =>
   import("./pages/MyCharactersPage").then((module) => ({ default: module.MyCharactersPage })),
 );
-const CharacterSheetPage = lazy(() =>
+const CharacterSheetPage = lazyWithReload(() =>
   import("./pages/CharacterSheetPage").then((module) => ({ default: module.CharacterSheetPage })),
 );
-const GroupJournalPage = lazy(() =>
+const GroupJournalPage = lazyWithReload(() =>
   import("./pages/GroupJournalPage").then((module) => ({ default: module.GroupJournalPage })),
 );
-const CharacterJournalPage = lazy(() =>
+const CharacterJournalPage = lazyWithReload(() =>
   import("./pages/CharacterJournalPage").then((module) => ({
     default: module.CharacterJournalPage,
   })),
 );
-const GroupMusicPage = lazy(() =>
+const GroupMusicPage = lazyWithReload(() =>
   import("./pages/GroupMusicPage").then((module) => ({ default: module.GroupMusicPage })),
 );
-const GroupMapPage = lazy(() =>
+const GroupMapPage = lazyWithReload(() =>
   import("./pages/GroupMapPage").then((module) => ({ default: module.GroupMapPage })),
 );
-const GroupEnemiesPage = lazy(() =>
+const GroupEnemiesPage = lazyWithReload(() =>
   import("./pages/GroupEnemiesPage").then((module) => ({ default: module.GroupEnemiesPage })),
 );
-const CharacterProfileModal = lazy(() =>
+const CharacterProfileModal = lazyWithReload(() =>
   import("./components/character/CharacterProfileModal").then((module) => ({
     default: module.CharacterProfileModal,
   })),
@@ -57,41 +59,43 @@ export function App() {
   }, [pathname]);
 
   return (
-    <Suspense
-      fallback={
-        <div className="page">
-          <SkeletonPage />
-        </div>
-      }
-    >
-      <Routes location={backgroundLocation ?? location}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/groups" element={<GroupsPage />} />
-            <Route path="/groups/:id" element={<GroupDetailPage />} />
-            <Route path="/groups/:id/journal" element={<GroupJournalPage />} />
-            <Route path="/groups/:id/journal/:pageId" element={<GroupJournalPage />} />
-            <Route path="/groups/:id/music" element={<GroupMusicPage />} />
-            <Route path="/groups/:id/map" element={<GroupMapPage />} />
-            <Route path="/groups/:id/enemies" element={<GroupEnemiesPage />} />
-            <Route path="/characters" element={<MyCharactersPage />} />
-            <Route path="/characters/:id" element={<CharacterSheetPage />} />
-            <Route path="/characters/:id/journal" element={<CharacterJournalPage />} />
-            <Route path="/characters/:id/journal/:pageId" element={<CharacterJournalPage />} />
+    <ErrorBoundary resetKey={location.pathname}>
+      <Suspense
+        fallback={
+          <div className="page">
+            <SkeletonPage />
+          </div>
+        }
+      >
+        <Routes location={backgroundLocation ?? location}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/groups" element={<GroupsPage />} />
+              <Route path="/groups/:id" element={<GroupDetailPage />} />
+              <Route path="/groups/:id/journal" element={<GroupJournalPage />} />
+              <Route path="/groups/:id/journal/:pageId" element={<GroupJournalPage />} />
+              <Route path="/groups/:id/music" element={<GroupMusicPage />} />
+              <Route path="/groups/:id/map" element={<GroupMapPage />} />
+              <Route path="/groups/:id/enemies" element={<GroupEnemiesPage />} />
+              <Route path="/characters" element={<MyCharactersPage />} />
+              <Route path="/characters/:id" element={<CharacterSheetPage />} />
+              <Route path="/characters/:id/journal" element={<CharacterJournalPage />} />
+              <Route path="/characters/:id/journal/:pageId" element={<CharacterJournalPage />} />
+            </Route>
           </Route>
-        </Route>
-      </Routes>
+        </Routes>
 
-      {backgroundLocation && (
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/characters/:id" element={<CharacterProfileModal />} />
-          </Routes>
-        </Suspense>
-      )}
-    </Suspense>
+        {backgroundLocation && (
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/characters/:id" element={<CharacterProfileModal />} />
+            </Routes>
+          </Suspense>
+        )}
+      </Suspense>
+    </ErrorBoundary>
   );
 }

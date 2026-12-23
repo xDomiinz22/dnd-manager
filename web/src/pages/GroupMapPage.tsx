@@ -96,7 +96,8 @@ export function GroupMapPage() {
     [mapsList],
   );
 
-  if (groupError || mapsError)
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if ((groupError && !group) || (mapsError && !mapsList))
     return (
       <div className="page">
         <EmptyState icon={MapIcon} title="No se han podido cargar los mapas." />
@@ -341,7 +342,7 @@ export function GroupMapPage() {
               />
             )}
 
-            {mapError ? (
+            {mapError && !map ? (
               <EmptyState icon={MapIcon} title="No se ha podido abrir este mapa." />
             ) : !map || isLoadingMap ? (
               <div className="flex h-[40vh] items-center justify-center text-ink-muted">

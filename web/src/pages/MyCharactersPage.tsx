@@ -25,7 +25,7 @@ export function MyCharactersPage() {
       <ChapterHeading>Mis personajes</ChapterHeading>
 
       {isLoading && <SkeletonPage />}
-      {isError && <EmptyState title="No se han podido cargar tus personajes." />}
+      {isError && !characters && <EmptyState title="No se han podido cargar tus personajes." />}
 
       {!isLoading && characters?.length === 0 && (
         <EmptyState
