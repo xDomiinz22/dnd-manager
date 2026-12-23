@@ -1,183 +1,387 @@
 @import "tailwindcss";
-/* Tailwind v4 config-en-CSS: se mantiene el `tailwind.config.js` existente
-   vía `@config` (ruta de migración más segura, soportada oficialmente) para
-   lo que no es color (fuentes) — la paleta se registra aquí con `@theme`
-   porque un intento de definirla en tailwind.config.js (función JS u
-   opacity-string `<alpha-value>`, los dos patrones habituales en Tailwind 3)
-   no sobrevivió al puente `@config`: generaba cero utilidades para esos
-   colores sin ningún error visible. `@theme` es el mecanismo nativo de
-   Tailwind 4 para esto y sí conserva `var(--color-x)` en el CSS generado
-   (en vez de inlinear el valor), que es lo que permite redefinir el mismo
-   nombre de variable más abajo para el tema oscuro sin tocar ninguna clase. */
 @config "../tailwind.config.js";
 
-/*
- * "Tomo del Jugador" (claro) / "Mazmorra" (oscuro) — ver DESIGN.md.
- *
- * `--color-ivory` es la única excepción que NO se redefine en oscuro: un
- * blanco-hueso fijo (mismo valor en los dos temas) para texto que vive
- * siempre sobre una superficie de acento (botones oxblood, insignias de
- * tirada, moss...) — esas superficies no se aclaran en el tema oscuro, así
- * que su texto tampoco debe oscurecerse con `ink`/`parchment`.
- *
- * `--color-abyss` tampoco se redefine: negro cálido fijo para scrims/overlays
- * de modal (bg-abyss/40 sobre un `fixed inset-0`) — tienen que oscurecer lo
- * que hay detrás en los dos temas, así que no pueden usar `ink` (que en
- * oscuro pasa a ser un tono CLARO de texto). Mismo valor que el `ink` claro.
- */
 @theme {
-  --color-ink: #2a1b12;
-  --color-ink-muted: #6b5640;
-  --color-parchment: #f0e4c8;
-  --color-parchment-panel: #e4d3a6;
-  --color-parchment-deep: #d8c08a;
-  --color-oxblood-light: #8b2430;
-  --color-oxblood: #6b1620;
-  --color-oxblood-dark: #4a0f16;
-  --color-gold: #a8792b;
-  --color-gold-bright: #c99a3e;
-  --color-rule: #c4af7c;
-  --color-rule-strong: #6b5640;
-  --color-moss: #3b5323;
-  --color-ivory: #f0e4c8;
-  --color-abyss: #2a1b12;
+  --font-display: "Lora Variable", Georgia, serif;
+  --font-brand: "Cinzel Variable", Georgia, serif;
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --color-canvas: #0c1118;
+  --color-surface: #141c25;
+  --color-layer: #202c38;
+  --color-ink: #f5f2ea;
+  --color-ink-muted: #a4afbd;
+  --color-rule: #2b3642;
+  --color-rule-strong: #485663;
+  --color-accent: #ecc07a;
+  --color-accent-hover: #f9d79c;
+  --color-on-accent: #19150f;
+  --color-danger: #ff9a94;
+  --color-moss: #7fd8b6;
+  --color-gold: #eabe77;
+  --color-gold-bright: #f8dca4;
+  --color-ivory: #fffaf0;
+  --color-abyss: #030710;
+  --radius-sm: 0.5rem;
 }
 
-/* Mazmorra (oscuro): se activa si el sistema prefiere oscuro (salvo que el
-   usuario haya elegido claro a mano, data-theme="light") o si el usuario
-   eligió oscuro a mano (data-theme="dark", gane o no el sistema). Fuera del
-   bloque `@theme` a propósito: aquí solo se redefine el VALOR en tiempo de
-   ejecución de las mismas variables, no se registran tokens nuevos. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-ink: #e8d9bc;
-    --color-ink-muted: #b7a480;
-    --color-parchment: #17110a;
-    --color-parchment-panel: #241a10;
-    --color-parchment-deep: #33261a;
-    --color-oxblood-light: #c2434b;
-    --color-oxblood: #a02c33;
-    --color-oxblood-dark: #d9525c;
-    --color-gold: #d2a749;
-    --color-gold-bright: #eac873;
-    --color-rule: #4a3826;
-    --color-rule-strong: #b7a480;
-    --color-moss: #436b32;
+:root {
+  color-scheme: dark;
+  --field-bg: #151d27;
+  --field-border: #35404e;
+  --shadow-panel: 0 6px 24px #03070d18;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f3f5f7;
+  --color-surface: #fff;
+  --color-layer: #e6ecf1;
+  --color-ink: #172432;
+  --color-ink-muted: #506072;
+  --color-rule: #d7dfe5;
+  --color-rule-strong: #8896a3;
+  --color-accent: #805017;
+  --color-accent-hover: #633b0f;
+  --color-on-accent: #fff;
+  --color-danger: #aa322e;
+  --color-moss: #17684d;
+  --field-bg: #fff;
+  --field-border: #a7b3c0;
+  --shadow-panel: 0 4px 16px #2c415009;
+}
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 32%, transparent);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition:
+      color 0.16s,
+      background-color 0.16s,
+      border-color 0.16s,
+      box-shadow 0.16s;
+  }
+  button:enabled,
+  select:enabled,
+  [role="button"],
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    accent-color: var(--color-accent);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-ink-muted);
+    opacity: 0.8;
+  }
+  th {
+    font-weight: 600;
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--color-layer) 50%, transparent);
+  }
+  @media (max-width: 640px) {
+    input:not([type="checkbox"], [type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
-:root[data-theme="dark"] {
-  --color-ink: #e8d9bc;
-  --color-ink-muted: #b7a480;
-  --color-parchment: #17110a;
-  --color-parchment-panel: #241a10;
-  --color-parchment-deep: #33261a;
-  --color-oxblood-light: #c2434b;
-  --color-oxblood: #a02c33;
-  --color-oxblood-dark: #d9525c;
-  --color-gold: #d2a749;
-  --color-gold-bright: #eac873;
-  --color-rule: #4a3826;
-  --color-rule-strong: #b7a480;
-  --color-moss: #436b32;
+
+@layer components {
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.44em;
+    font: 650 1.42rem/1 var(--font-brand);
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--color-ink);
+  }
+  .wordmark svg {
+    width: 1.44em;
+    color: var(--color-accent);
+  }
+  .star-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--color-accent);
+  }
+  .star-rule::before,
+  .star-rule::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: linear-gradient(90deg, transparent, currentColor);
+    opacity: 0.38;
+  }
+  .star-rule::after {
+    transform: rotate(180deg);
+  }
+  .page {
+    width: 100%;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding: 2.25rem clamp(1.25rem, 4vw, 3.25rem);
+  }
+  .page-narrow {
+    max-width: 68rem;
+  }
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .page-heading h1 {
+    font: 550 clamp(1.8rem, 3vw, 2.25rem)/1.2 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+  .section-title {
+    font: 550 1.4rem/1.35 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  .section-count {
+    display: inline-block;
+    font: 600 0.8rem/1.6 var(--font-body);
+    background: var(--color-layer);
+    color: var(--color-ink-muted);
+    border-radius: 6px;
+    padding-inline: 0.5rem;
+    vertical-align: middle;
+    margin-left: 0.4rem;
+  }
+  .eyebrow {
+    font-size: 0.695rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+  }
+  .panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-rule);
+    border-radius: 0.875rem;
+    box-shadow: var(--shadow-panel);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.55rem;
+    border: 1px solid transparent;
+    padding: 0.6rem 0.95rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    font-weight: 600;
+    text-align: center;
+    transition:
+      background-color 0.16s,
+      border-color 0.16s,
+      color 0.16s,
+      transform 0.16s,
+      box-shadow 0.16s;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+  }
+  .btn-secondary {
+    background: var(--color-surface);
+    border-color: var(--color-rule-strong);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--color-rule);
+    color: var(--color-ink);
+  }
+  :is(.btn-secondary, .btn-ghost):hover:not(:disabled) {
+    border-color: var(--color-rule-strong);
+    background: var(--color-layer);
+  }
+  .btn-danger {
+    color: var(--color-danger);
+    border-color: color-mix(in srgb, var(--color-danger) 32%, transparent);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+    border-color: var(--color-danger);
+  }
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 0.6rem;
+    color: var(--color-ink-muted);
+  }
+  .icon-btn:hover {
+    color: var(--color-ink);
+    background: var(--color-layer);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: var(--field-bg);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    border: 1px solid var(--field-border);
+    border-radius: 0.55rem;
+    padding: 0.65rem 0.8rem;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent);
+  }
+  .empty-state {
+    padding: 2.75rem 1rem;
+    text-align: center;
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    border: 1px dashed var(--color-rule-strong);
+    border-radius: 0.875rem;
+  }
+  .empty-state > svg {
+    margin: 0 auto 0.875rem;
+    color: var(--color-accent);
+  }
+  .text-link {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    color: var(--color-accent);
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+  .text-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 640px) {
+    .page {
+      padding: 1.5rem 1rem;
+    }
+    .page-heading {
+      margin-bottom: 1.2rem;
+    }
+    .section-title {
+      font-size: 1.25rem;
+    }
+    .field {
+      font-size: 16px;
+    }
+  }
 }
 
-html {
-  /* Reserva el hueco de la scrollbar siempre — sin esto, abrir el
-     formulario de editar pin (u otro contenido que alargue la página lo
-     justo para activar el scroll vertical) desplazaba todo el contenido
-     de golpe hacia la izquierda al aparecer la barra. */
-  scrollbar-gutter: stable;
-}
-
-html,
-body {
-  background-color: var(--color-parchment);
-  color: var(--color-ink);
-  font-family: "EB Garamond", serif;
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-
-/* Filete doble dorado bajo un encabezado de capítulo (ver ChapterHeading.tsx). */
-.chapter-rule {
-  position: relative;
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--color-gold) 12%,
-    var(--color-gold) 88%,
-    transparent
-  );
-}
-.chapter-rule::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 7px;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--color-gold) 22%,
-    var(--color-gold) 78%,
-    transparent
-  );
-}
-
-/*
- * Letra capital iluminada: firma visual de la app (ver DESIGN.md → Signature
- * element). Solo se aplica al primer párrafo real de una página de journal,
- * nunca a un título ni a una imagen que llegue primero.
- */
-.journal-prose > p:first-of-type::first-letter {
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 3.2em;
-  line-height: 0.78;
-  float: left;
-  padding: 0.04em 0.09em 0 0;
-  color: var(--color-oxblood);
-}
-
-/*
- * Reset mínimo para el HTML dinámico (descripciones de Foundry, journal
- * markdown) que se inserta vía dangerouslySetInnerHTML: sin esto, una palabra
- * larga o una tabla ancha puede desbordar el layout en móvil.
- */
 .prose-sm,
 .journal-prose {
   overflow-wrap: anywhere;
 }
-
-.prose-sm a,
-.journal-prose a {
-  color: var(--color-oxblood);
+:is(.prose-sm, .journal-prose) a {
+  color: var(--color-accent);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 0.2em;
 }
-
-.prose-sm img,
-.journal-prose img {
+:is(.prose-sm, .journal-prose) img {
   max-width: 100%;
   height: auto;
-  border-radius: 2px;
+  border-radius: 0.625rem;
 }
-
-.prose-sm table,
-.journal-prose table {
+:is(.prose-sm, .journal-prose) table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
 }
+:is(.prose-sm, .journal-prose) :is(td, th) {
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--color-rule);
+}
+:is(.prose-sm, .journal-prose) :is(ul, ol) {
+  padding-left: 1.3em;
+  list-style: revert;
+}
+:is(.prose-sm, .journal-prose) > * + * {
+  margin-top: 1em;
+}
+.journal-prose {
+  line-height: 1.85;
+  text-wrap: pretty;
+}
+.journal-prose :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-size: 1.35em;
+  line-height: 1.4;
+}
+.journal-prose h1 {
+  font-size: 1.6em;
+}
+.journal-prose h3 {
+  font-size: 1.125em;
+}
+.journal-prose blockquote {
+  border-left: 2px solid var(--color-accent);
+  padding-left: 1em;
+  font-family: var(--font-display);
+  font-style: italic;
+}
+.journal-prose pre {
+  white-space: pre-wrap;
+}
 
-/*
- * Ticker del título en la mini-barra de música (ver MarqueeText.tsx): solo se
- * activa cuando el texto no cabe en su contenedor. Pausa al principio y al
- * final del recorrido para que se pueda empezar a leer antes de que se mueva.
- */
 @keyframes marquee-track {
   0%,
   15% {
@@ -188,86 +392,31 @@ body {
     transform: translateX(var(--marquee-distance, 0px));
   }
 }
-
 .marquee-track {
   animation: marquee-track var(--marquee-duration, 8s) ease-in-out infinite alternate;
 }
-
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
   .marquee-track {
     animation: none;
   }
 }
 
-/*
- * Scrollbar a juego con el tema (pergamino/granate) en vez de la barra gris
- * genérica del sistema — aplicada globalmente (antes solo vía `.themed-scroll`
- * en el chat) para que cualquier zona con scroll propio de la web use el
- * mismo estilo.
- */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-oxblood) transparent;
-}
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-*::-webkit-scrollbar-thumb {
-  background-color: var(--color-oxblood);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-*::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-gold);
-}
-
-/*
- * Interruptor de tema (ver ThemeToggle.tsx): apaga el crossfade que la View
- * Transitions API aplica por defecto a `::view-transition-old/new(root)` —
- * sin esto, el barrido circular que anima `ThemeToggle` competiría con un
- * fundido cruzado superpuesto, dando un resultado sucio en vez de un
- * recorte limpio. `::view-transition-new(root)` queda así con opacidad 1
- * fija, listo para que el propio componente anime su `clip-path`.
- *
- * (Antes había aquí también una regla apagando la animación de
- * `::view-transition-group(root)` para un fallo de la transición en móvil
- * que se "cortaba" a mitad de camino — resultó ser la causa real, no el
- * arreglo: quitarle su animación por defecto podía hacer que el navegador
- * diera la transición entera por terminada en cuanto esa animación (ya a
- * 0s) acababa, cortando de raíz la nuestra a medio barrer. El arreglo de
- * verdad fueron los porcentajes en el propio ThemeToggle.tsx, ver ahí.)
- */
+/* ThemeToggle controla el recorte durante la transición entre temas. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-
-/*
- * Fija el recorte de partida (círculo de radio 0 en el punto del click) por
- * CSS puro, vía la custom property que pone ThemeToggle.tsx justo antes de
- * llamar a `startViewTransition` — sin esto hay un hueco de uno o dos
- * frames (más en un móvil con el hilo principal ocupado) entre que el
- * navegador captura la foto del tema nuevo y que el `.animate()` en JS
- * llega a ejecutarse, en el que se vería el tema nuevo a pantalla completa
- * sin recortar todavía: un parpadeo justo antes de que arranque el barrido.
- */
 ::view-transition-new(root) {
   clip-path: var(--theme-vt-clip-from, none);
 }
-
-/*
- * @3d-dice/dice-box crea su propio <canvas class="dice-box-canvas"> dentro
- * del contenedor que le pasamos (ver DiceOverlay.tsx) pero no trae CSS
- * propio importado — sin esto el canvas se queda a tamaño intrínseco 0x0 (su
- * lógica de resize lee el tamaño ya renderizado del canvas, no del
- * contenedor) y la simulación física nunca "ve" nada que animar.
- */
 .dice-box-canvas {
   display: block;
   width: 100%;

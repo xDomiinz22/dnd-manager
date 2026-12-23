@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 /**
  * Para paneles/modales que necesitan animar tanto la entrada COMO la salida:
@@ -18,42 +18,23 @@ import { useEffect, useRef, useState, useCallback } from "react";
  * `if (!shouldRender) return null;` (o no renderizarlo) cuando no toque.
  */
 export function useMountTransition(open: boolean, durationMs: number) {
-  const [shouldRender, setShouldRender] = useState(open);
-  const [visible, setVisible] = useState(false);
-  const frameRef = useRef<{ raf1: number; raf2: number } | null>(null);
-
-  // Ajusta shouldRender/visible al vuelo de open→cerrado o cerrado→open
-  // durante el propio render (patrón de React para "sincronizar estado con
-  // una prop que cambia", mismo que `prevMobileOpen` en ChatDockPanel) en
-  // vez de en un efecto — un `setState` síncrono al principio de un efecto
-  // solo fuerza un re-render extra evitable. Un ref no vale aquí: leer/
-  // escribir `.current` durante el render está prohibido por esta regla.
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (prevOpen !== open) {
-    setPrevOpen(open);
-    if (open) setShouldRender(true);
-    else setVisible(false);
-  }
-
+  // Abrir monta la hoja de inmediato. Al cerrar, conserva el nodo hasta
+  // que termine la animación, incluso si se vuelve a abrir entre dos frames.
+  const [entered, setEntered] = useState(false);
   useEffect(() => {
-    if (open) {
-      const raf1 = requestAnimationFrame(() => {
-        const raf2 = requestAnimationFrame(() => setVisible(true));
-        frameRef.current = { raf1, raf2 };
-      });
-      frameRef.current = { raf1, raf2: -1 };
-      return () => {
-        if (frameRef.current) {
-          cancelAnimationFrame(frameRef.current.raf1);
-          if (frameRef.current.raf2 >= 0) cancelAnimationFrame(frameRef.current.raf2);
-        }
-      };
+    if (!open) {
+      if (!entered) return;
+      const timer = window.setTimeout(() => setEntered(false), durationMs);
+      return () => window.clearTimeout(timer);
     }
-    const timeoutId = window.setTimeout(() => setShouldRender(false), durationMs);
-    return () => window.clearTimeout(timeoutId);
-  }, [open, durationMs]);
+    if (entered) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setEntered(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, entered, durationMs]);
 
-  return { shouldRender, visible };
+  return { shouldRender: open || entered, visible: open && entered };
 }
 
 /**

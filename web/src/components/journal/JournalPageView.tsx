@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { Pencil, Trash2 } from "lucide";
+import { Icon } from "../ui/Icon";
+import { toErrorMessage, useToast } from "../ui/Toast";
+import { useMemo, useState, type MouseEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { JournalPageView as JournalPageViewData } from "@dnd-manager/shared";
@@ -13,8 +16,8 @@ interface JournalPageViewProps {
   page: JournalPageViewData;
   titleToId: Map<string, string>;
   onNavigate: (pageId: string) => void;
-  canEdit: boolean;
-  onSave?: (input: { title: string; bodyMarkdown: string }) => void;
+  isDeleting: boolean;
+  onSave: (input: UpdateJournalPageInput) => Promise<JournalPageViewData>;
   onDelete?: () => void;
   isSaving?: boolean;
 }
@@ -23,11 +26,12 @@ export function JournalPageView({
   page,
   titleToId,
   onNavigate,
-  canEdit,
+  isDeleting,
   onSave,
   onDelete,
   isSaving,
 }: JournalPageViewProps) {
+  const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const {
@@ -39,20 +43,6 @@ export function JournalPageView({
     resolver: zodResolver(updateJournalPageSchema),
     defaultValues: { title: page.title, bodyMarkdown: page.bodyMarkdown },
   });
-
-  useEffect(() => {
-    reset({ title: page.title, bodyMarkdown: page.bodyMarkdown });
-  }, [page.id, page.title, page.bodyMarkdown, reset]);
-
-  // Resetear `confirmingDelete` al cambiar de página se ajusta durante el
-  // propio render (comparando contra el id del render anterior) en vez de
-  // en un `useEffect` — mismo patrón que en GroupMusicPage, recomendado por
-  // React para "resetear estado cuando cambia una prop".
-  const [prevPageId, setPrevPageId] = useState(page.id);
-  if (page.id !== prevPageId) {
-    setPrevPageId(page.id);
-    setConfirmingDelete(false);
-  }
 
   const html = useMemo(
     () => renderJournalHtml(page.bodyMarkdown, page.assets, titleToId),
@@ -70,22 +60,23 @@ export function JournalPageView({
     }
   }
 
-  function onSubmit(values: UpdateJournalPageInput) {
-    onSave?.({ title: values.title ?? page.title, bodyMarkdown: values.bodyMarkdown ?? "" });
-    setEditing(false);
+  async function onSubmit(values: UpdateJournalPageInput) {
+    try {
+      await onSave({ title: values.title ?? page.title, bodyMarkdown: values.bodyMarkdown ?? "" });
+      setEditing(false);
+      toast.success("Página guardada.");
+    } catch (err) {
+      toast.error(toErrorMessage(err, "No se pudo guardar la página."));
+    }
   }
 
   if (editing) {
     return (
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        noValidate
-        className="flex-1 rounded-sm border border-rule bg-parchment-panel p-4"
-      >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="panel min-w-0 p-5 sm:p-8">
         <TextField
           label="Título"
           hideLabel
-          className="font-display text-oxblood"
+          className="font-display text-accent"
           error={errors.title?.message}
           {...register("title")}
         />
@@ -110,34 +101,40 @@ export function JournalPageView({
   }
 
   return (
-    <div className="flex-1 rounded-sm border border-rule bg-parchment-panel p-4">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 flex-1 font-display text-xl tracking-wide text-oxblood">
+    <div className="panel min-w-0 p-5 sm:p-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-4">
+        <h2 className="min-w-0 flex-1 font-display text-2xl font-medium tracking-tight">
           {page.title}
-        </h1>
-        {canEdit && (
-          <div className="flex w-full shrink-0 gap-2 sm:w-auto">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                reset({ title: page.title, bodyMarkdown: page.bodyMarkdown });
-                setEditing(true);
-              }}
+        </h2>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setConfirmingDelete(false);
+              reset({ title: page.title, bodyMarkdown: page.bodyMarkdown });
+              setEditing(true);
+            }}
+          >
+            <Icon icon={Pencil} size={15} /> Editar
+          </Button>
+          {onDelete && (
+            <button
+              type="button"
+              className="icon-btn hover:text-danger"
+              aria-label="Borrar página"
+              title="Borrar página"
+              onClick={() => setConfirmingDelete((v) => !v)}
             >
-              Editar
-            </Button>
-            {onDelete && (
-              <Button variant="danger" onClick={() => setConfirmingDelete((v) => !v)}>
-                Borrar
-              </Button>
-            )}
-          </div>
-        )}
+              <Icon icon={Trash2} size={17} />
+            </button>
+          )}
+        </div>
       </div>
 
       {confirmingDelete && onDelete && (
         <ConfirmPanel
           message={`Esto borra la página "${page.title}" por completo. No se puede deshacer.`}
+          isLoading={isDeleting}
           confirmLabel="Confirmar borrado"
           onConfirm={onDelete}
           onCancel={() => setConfirmingDelete(false)}
@@ -146,7 +143,7 @@ export function JournalPageView({
       )}
 
       <div
-        className="journal-prose text-[0.95rem] leading-relaxed text-ink"
+        className="journal-prose text-ink"
         onClick={handleContentClick}
         // El HTML ya pasó por DOMPurify en renderJournalHtml.
         dangerouslySetInnerHTML={{ __html: html }}
@@ -154,14 +151,16 @@ export function JournalPageView({
 
       {page.backlinks.length > 0 && (
         <div className="mt-6 border-t border-rule pt-3">
-          <h2 className="mb-2 font-display text-xs tracking-wide text-ink-muted">Backlinks</h2>
+          <h2 className="mb-2 font-display text-xs tracking-wide text-ink-muted">
+            Páginas que enlazan aquí
+          </h2>
           <ul className="space-y-1">
             {page.backlinks.map((b) => (
               <li key={b.pageId}>
                 <button
                   type="button"
                   onClick={() => onNavigate(b.pageId)}
-                  className="text-sm text-oxblood hover:underline"
+                  className="text-sm text-accent hover:underline"
                 >
                   {b.title}
                 </button>

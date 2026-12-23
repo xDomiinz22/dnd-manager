@@ -53,7 +53,12 @@ export function useLogout() {
     mutationFn: () => authApi.logout(),
     onSuccess: () => {
       setAccessToken(null);
+      // Conserva la consulta que observa AuthProvider para que el cierre
+      // se refleje al instante y descarta los datos de la cuenta anterior.
       queryClient.setQueryData(ME_QUERY_KEY, null);
+      queryClient.removeQueries({
+        predicate: ({ queryKey }) => queryKey.length !== 1 || queryKey[0] !== ME_QUERY_KEY[0],
+      });
     },
   });
 }

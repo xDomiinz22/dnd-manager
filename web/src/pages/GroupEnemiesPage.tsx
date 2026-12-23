@@ -1,6 +1,9 @@
+import { Pencil, Plus, Search, Skull, Trash2, Upload, X } from "lucide";
+import { Icon } from "../components/ui/Icon";
+import { normalizeSearch } from "../lib/text";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createEnemySchema,
@@ -33,9 +36,7 @@ import { ChapterHeading } from "../components/ui/ChapterHeading";
 import { ConfirmPanel } from "../components/ui/ConfirmPanel";
 import { SkeletonPage } from "../components/ui/Skeleton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
-import XIcon from "../components/icons/x-icon";
 import { MorphIcon } from "morphicons/react";
-import { Plus } from "lucide";
 
 const EMPTY_ENEMY: CreateEnemyInput = {
   name: "",
@@ -45,39 +46,62 @@ const EMPTY_ENEMY: CreateEnemyInput = {
   quickAttacks: [],
 };
 
+// Un campo vacío es "sin valor" (null, que también lo borra al editar), no NaN.
+function toOptionalNumber(value: string | number | null | undefined): number | null {
+  return value == null || value === "" ? null : Number(value);
+}
+
+/** El daño es opcional: vacío se guarda como null. */
+function toOptionalFormula(value: string | null | undefined): string | null {
+  return value?.trim() || null;
+}
+
 export function GroupEnemiesPage() {
   const { id } = useParams<{ id: string }>();
   const groupId = id!;
-  const { data: group, isLoading: loadingGroup } = useGroupDetail(groupId);
-  const { data: enemies, isLoading: loadingEnemies } = useEnemies(groupId);
+  const { data: group, isLoading: loadingGroup, isError: groupError } = useGroupDetail(groupId);
+  const { data: enemies, isLoading: loadingEnemies, isError: enemiesError } = useEnemies(groupId);
+  const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if ((groupError && !group) || (enemiesError && !enemies))
+    return (
+      <div className="page">
+        <EmptyState title="No se han podido cargar los enemigos." />
+      </div>
+    );
+
   if (loadingGroup || loadingEnemies || !group || !enemies) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-10">
+      <div className="page page-narrow">
         <SkeletonPage rows={4} />
       </div>
     );
   }
 
   const isMaster = group.role === "MASTER";
+  const filtered = enemies.filter(({ enemy }) =>
+    normalizeSearch(enemy.name).includes(normalizeSearch(query.trim())),
+  );
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
+    <div className="page page-narrow">
       <ChapterHeading
         action={
           isMaster ? (
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="ghost"
+                variant={creating ? "secondary" : "primary"}
                 onClick={() => {
                   setImporting(false);
                   setCreating((v) => !v);
                 }}
               >
+                {!creating && <Icon icon={Plus} size={16} />}
                 {creating ? "Cancelar" : "Crear enemigo"}
               </Button>
               <Button
@@ -87,55 +111,103 @@ export function GroupEnemiesPage() {
                   setImporting((v) => !v);
                 }}
               >
+                {!importing && <Icon icon={Upload} size={16} />}
                 {importing ? "Cancelar" : "Importar .md"}
               </Button>
             </div>
           ) : undefined
         }
       >
-        Enemigos de {group.name}
+        Enemigos <span className="section-count">{enemies.length}</span>
       </ChapterHeading>
 
       {creating && <QuickCreateForm groupId={groupId} onDone={() => setCreating(false)} />}
       {importing && <ImportEnemyForm groupId={groupId} onDone={() => setImporting(false)} />}
 
+      {enemies.length > 0 && (
+        <div className="relative mb-5 max-w-sm">
+          <Icon
+            icon={Search}
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+          />
+          <TextField
+            type="search"
+            label="Buscar enemigo"
+            hideLabel
+            className="pl-10"
+            placeholder="Buscar enemigo"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      )}
       {enemies.length === 0 ? (
         <EmptyState
+          icon={Skull}
           title="Aún no hay enemigos en este grupo."
-          description={isMaster ? "Crea uno rápido o importa un .md de Foundry." : undefined}
+          description={
+            isMaster
+              ? "Crea un enemigo o importa una ficha de Foundry para preparar el próximo combate."
+              : undefined
+          }
         />
+      ) : filtered.length === 0 ? (
+        <EmptyState title="No hay enemigos que coincidan con la búsqueda." />
       ) : (
-        <ul className="space-y-2">
-          {enemies.map((item) => {
+        <ul className="space-y-3">
+          {filtered.map((item) => {
             const { id: enemyId, name, portraitUrl } = item.enemy;
             return (
-              <li key={enemyId} className="rounded-sm border border-rule bg-parchment-panel p-4">
+              <li key={enemyId} className="panel p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <PortraitCircle url={portraitUrl} name={name} size={48} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink">{name}</p>
+                    <p className="font-display text-lg font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                      {name}
+                    </p>
                     {item.access === "FULL" && (
-                      <p className="truncate text-sm text-ink-muted">
-                        PG {item.enemy.maxHp} · CA {item.enemy.armorClass ?? "—"} · Iniciativa{" "}
-                        {item.enemy.initiativeBonus >= 0 ? "+" : ""}
-                        {item.enemy.initiativeBonus}
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-muted sm:text-sm">
+                        <span>PG {item.enemy.maxHp}</span>
+                        <span>CA {item.enemy.armorClass ?? "—"}</span>
+                        <span>
+                          Iniciativa {item.enemy.initiativeBonus >= 0 ? "+" : ""}
+                          {item.enemy.initiativeBonus}
+                        </span>
                       </p>
                     )}
                   </div>
                   {isMaster && item.access === "FULL" && (
-                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setEditingId(editingId === enemyId ? null : enemyId)}
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        title="Editar enemigo"
+                        aria-label={`Editar a ${name}`}
+                        aria-expanded={editingId === enemyId}
+                        onClick={() => {
+                          setDeletingId(null);
+                          setEditingId(editingId === enemyId ? null : enemyId);
+                        }}
                       >
-                        {editingId === enemyId ? "Cerrar" : "Editar"}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        onClick={() => setDeletingId(deletingId === enemyId ? null : enemyId)}
+                        {editingId === enemyId ? (
+                          <Icon icon={X} size={16} />
+                        ) : (
+                          <Icon icon={Pencil} size={17} />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn hover:text-danger"
+                        title="Borrar enemigo"
+                        aria-label={`Borrar a ${name}`}
+                        aria-expanded={deletingId === enemyId}
+                        onClick={() => {
+                          setEditingId(null);
+                          setDeletingId(deletingId === enemyId ? null : enemyId);
+                        }}
                       >
-                        Borrar
-                      </Button>
+                        <Icon icon={Trash2} size={17} />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -165,12 +237,14 @@ export function GroupEnemiesPage() {
 
 function QuickAttackFields({
   register,
+  errors,
   fields,
   append,
   remove,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   register: any;
+  errors: FieldErrors<CreateEnemyInput>["quickAttacks"];
   fields: { id: string }[];
   append: (v: { name: string; attackFormula: string; damageFormula: string | null }) => void;
   remove: (index: number) => void;
@@ -179,39 +253,62 @@ function QuickAttackFields({
     <div className="mb-4">
       <p className="mb-1 text-sm text-ink-muted">Ataques</p>
       <div className="space-y-2">
-        {fields.map((field, index) => (
-          <div key={field.id} className="flex flex-wrap items-end gap-2">
-            <TextField
-              label="Nombre"
-              hideLabel
-              placeholder="Nombre"
-              wrapperClassName="mb-0 flex-1 min-w-[8rem]"
-              {...register(`quickAttacks.${index}.name` as const)}
-            />
-            <TextField
-              label="Ataque"
-              hideLabel
-              placeholder="1d20+4"
-              wrapperClassName="mb-0 w-24"
-              {...register(`quickAttacks.${index}.attackFormula` as const)}
-            />
-            <TextField
-              label="Daño"
-              hideLabel
-              placeholder="1d8+2"
-              wrapperClassName="mb-0 w-24"
-              {...register(`quickAttacks.${index}.damageFormula` as const)}
-            />
-            <Button variant="danger" onClick={() => remove(index)}>
-              <XIcon size={14} />
-            </Button>
-          </div>
-        ))}
+        {fields.map((field, index) => {
+          const error = errors?.[index];
+          const messages = [error?.name, error?.attackFormula, error?.damageFormula].flatMap(
+            (e) => e?.message ?? [],
+          );
+          const errorId = `${field.id}-error`;
+          const describedBy = messages.length > 0 ? errorId : undefined;
+          return (
+            <div key={field.id}>
+              <div className="flex flex-wrap items-end gap-2">
+                <TextField
+                  label="Nombre"
+                  hideLabel
+                  placeholder="Nombre"
+                  wrapperClassName="mb-0 flex-1 min-w-[8rem]"
+                  aria-invalid={!!error?.name}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.name` as const)}
+                />
+                <TextField
+                  label="Ataque"
+                  hideLabel
+                  placeholder="1d20+4"
+                  wrapperClassName="mb-0 w-24"
+                  aria-invalid={!!error?.attackFormula}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.attackFormula` as const)}
+                />
+                <TextField
+                  label="Daño (opcional)"
+                  hideLabel
+                  placeholder="1d8+2"
+                  wrapperClassName="mb-0 w-24"
+                  aria-invalid={!!error?.damageFormula}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.damageFormula` as const, {
+                    setValueAs: toOptionalFormula,
+                  })}
+                />
+                <Button variant="danger" aria-label="Quitar ataque" onClick={() => remove(index)}>
+                  <Icon icon={X} size={14} />
+                </Button>
+              </div>
+              {messages.length > 0 && (
+                <p id={errorId} className="mt-1 text-sm text-danger">
+                  {[...new Set(messages)].join(". ")}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       <Button
         variant="ghost"
         className="mt-2"
-        onClick={() => append({ name: "", attackFormula: "1d20", damageFormula: "" })}
+        onClick={() => append({ name: "", attackFormula: "1d20", damageFormula: null })}
       >
         + Añadir ataque
       </Button>
@@ -234,23 +331,13 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
   const { fields, append, remove } = useFieldArray({ control, name: "quickAttacks" });
 
   function onSubmit(values: CreateEnemyInput) {
-    createEnemy.mutate(
-      {
-        ...values,
-        armorClass: values.armorClass || undefined,
-        quickAttacks: values.quickAttacks.map((a) => ({
-          ...a,
-          damageFormula: a.damageFormula || null,
-        })),
+    createEnemy.mutate(values, {
+      onSuccess: () => {
+        toast.success("Enemigo creado.");
+        onDone();
       },
-      {
-        onSuccess: () => {
-          toast.success("Enemigo creado.");
-          onDone();
-        },
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo crear el enemigo.")),
-      },
-    );
+      onError: (err) => toast.error(toErrorMessage(err, "No se pudo crear el enemigo.")),
+    });
   }
 
   return (
@@ -267,7 +354,7 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
           label="CA"
           type="number"
           error={errors.armorClass?.message}
-          {...register("armorClass", { valueAsNumber: true })}
+          {...register("armorClass", { setValueAs: toOptionalNumber })}
         />
         <TextField
           label="Bono iniciativa"
@@ -276,7 +363,13 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
           {...register("initiativeBonus", { valueAsNumber: true })}
         />
       </div>
-      <QuickAttackFields register={register} fields={fields} append={append} remove={remove} />
+      <QuickAttackFields
+        register={register}
+        errors={errors.quickAttacks}
+        fields={fields}
+        append={append}
+        remove={remove}
+      />
       <Button type="submit" isLoading={createEnemy.isPending} loadingText="Creando...">
         Crear
       </Button>
@@ -361,20 +454,10 @@ function EditEnemyPanel({
   });
 
   function onSubmit(values: CreateEnemyInput) {
-    updateEnemy.mutate(
-      {
-        ...values,
-        armorClass: values.armorClass || undefined,
-        quickAttacks: values.quickAttacks.map((a) => ({
-          ...a,
-          damageFormula: a.damageFormula || null,
-        })),
-      },
-      {
-        onSuccess: () => toast.success("Enemigo actualizado."),
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar el enemigo.")),
-      },
-    );
+    updateEnemy.mutate(values, {
+      onSuccess: () => toast.success("Enemigo actualizado."),
+      onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar el enemigo.")),
+    });
   }
 
   function onSubmitMd(values: ImportEnemyMdInput) {
@@ -405,13 +488,13 @@ function EditEnemyPanel({
                 type="button"
                 onClick={() => deleteImage.mutate(img.id)}
                 aria-label="Borrar imagen"
-                className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-oxblood text-ivory"
+                className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-on-accent"
               >
-                <XIcon size={12} />
+                <Icon icon={X} size={12} />
               </button>
             </div>
           ))}
-          <label className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-sm border border-dashed border-rule-strong text-ink-muted hover:bg-parchment-deep">
+          <label className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-sm border border-dashed border-rule-strong text-ink-muted hover:bg-layer">
             <MorphIcon icon={Plus} size={18} />
             <input type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
           </label>
@@ -431,7 +514,7 @@ function EditEnemyPanel({
             label="CA"
             type="number"
             error={errors.armorClass?.message}
-            {...register("armorClass", { valueAsNumber: true })}
+            {...register("armorClass", { setValueAs: toOptionalNumber })}
           />
           <TextField
             label="Bono iniciativa"
@@ -440,7 +523,13 @@ function EditEnemyPanel({
             {...register("initiativeBonus", { valueAsNumber: true })}
           />
         </div>
-        <QuickAttackFields register={register} fields={fields} append={append} remove={remove} />
+        <QuickAttackFields
+          register={register}
+          errors={errors.quickAttacks}
+          fields={fields}
+          append={append}
+          remove={remove}
+        />
         <Button type="submit" isLoading={updateEnemy.isPending} loadingText="Guardando...">
           Guardar cambios
         </Button>

@@ -4,9 +4,7 @@ type CardProps<C extends ElementType> = { as?: C } & Omit<ComponentPropsWithoutR
 
 export function Card<C extends ElementType = "div">({ as, className, ...rest }: CardProps<C>) {
   const Component = as ?? "div";
-  // Vignette sutil hacia los bordes (sombra interior tintada de oxblood) en vez
-  // de una sombra dura: sugiere el borde gastado de una página, no una tarjeta SaaS.
-  const mergedClassName = `rounded-sm border border-rule bg-parchment-panel p-4 shadow-[inset_0_0_28px_-6px_rgb(from_var(--color-oxblood)_r_g_b/0.22)] ${className ?? ""}`;
+  const mergedClassName = `panel p-4 sm:p-5 ${className ?? ""}`;
   const props = { className: mergedClassName, ...rest } as ComponentPropsWithoutRef<C>;
   return <Component {...props} />;
 }

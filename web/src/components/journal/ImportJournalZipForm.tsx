@@ -1,14 +1,11 @@
+import { TriangleAlert } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useState } from "react";
-import {
-  buildJournalImportPayload,
-  parseJournalZip,
-  type ZipImportProgress,
-} from "../../features/journal/zipImport";
+import type { ZipImportProgress } from "../../features/journal/zipImport";
 import { useImportGroupJournal } from "../../features/journal/hooks";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { toErrorMessage, useToast } from "../ui/Toast";
-import TriangleAlertIcon from "../icons/triangle-alert-icon";
 
 export function ImportJournalZipForm({ groupId, onDone }: { groupId: string; onDone: () => void }) {
   const importJournal = useImportGroupJournal(groupId);
@@ -21,6 +18,8 @@ export function ImportJournalZipForm({ groupId, onDone }: { groupId: string; onD
     setProgress(null);
     try {
       setStep("parsing");
+      const { parseJournalZip, buildJournalImportPayload } =
+        await import("../../features/journal/zipImport");
       const parsed = await parseJournalZip(file);
 
       setStep("uploading");
@@ -41,8 +40,8 @@ export function ImportJournalZipForm({ groupId, onDone }: { groupId: string; onD
 
   return (
     <Card className="mb-4">
-      <p className="mb-3 flex items-start gap-1.5 text-sm text-oxblood">
-        <TriangleAlertIcon size={16} className="mt-0.5 shrink-0" />
+      <p className="mb-3 flex items-start gap-1.5 text-sm text-accent">
+        <Icon icon={TriangleAlert} size={16} className="mt-0.5 shrink-0" />
         <span>
           Importar reemplaza por completo el diario de grupo actual (no se puede deshacer).
         </span>

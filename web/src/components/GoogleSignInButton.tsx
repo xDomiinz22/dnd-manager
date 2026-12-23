@@ -60,7 +60,7 @@ export function GoogleSignInButton({ text = "signin_with" }: GoogleSignInButtonP
         accountsId.renderButton(containerRef.current, {
           theme: "outline",
           size: "large",
-          width: "320",
+          width: String(Math.min(400, containerRef.current.clientWidth)),
           text,
         });
       })
@@ -73,5 +73,12 @@ export function GoogleSignInButton({ text = "signin_with" }: GoogleSignInButtonP
 
   if (unavailable) return null;
 
-  return <div ref={containerRef} className="flex justify-center" />;
+  return (
+    <div className="mt-5">
+      <div className="mb-4 flex items-center gap-3 text-xs text-ink-muted">
+        <span className="h-px flex-1 bg-rule" /> o <span className="h-px flex-1 bg-rule" />
+      </div>
+      <div ref={containerRef} className="flex justify-center" />
+    </div>
+  );
 }

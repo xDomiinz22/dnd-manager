@@ -1,3 +1,5 @@
+import { BookOpen, CopyPlus, Shield, UsersRound } from "lucide";
+import { Icon } from "../components/ui/Icon";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -14,49 +16,70 @@ import { SkeletonPage } from "../components/ui/Skeleton";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
 
 export function MyCharactersPage() {
-  const { data: characters, isLoading } = useMyCharacters();
+  const { data: characters, isLoading, isError } = useMyCharacters();
   const { data: groups } = useGroups();
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
+    <div className="page">
       <ChapterHeading>Mis personajes</ChapterHeading>
 
       {isLoading && <SkeletonPage />}
+      {isError && !characters && <EmptyState title="No se han podido cargar tus personajes." />}
 
       {!isLoading && characters?.length === 0 && (
         <EmptyState
           title="Todavía no tienes personajes."
-          description="Pídele al Master de tu grupo que importe uno."
+          icon={Shield}
+          description="El máster puede importar tu ficha de Foundry desde la página del grupo."
+          action={
+            <Link className="btn btn-secondary" to="/groups">
+              <Icon icon={UsersRound} size={16} />
+              Ir a mis grupos
+            </Link>
+          }
         />
       )}
 
-      <ul className="space-y-3">
+      <ul className="grid items-start gap-5 lg:grid-cols-2">
         {characters?.map((c) => (
-          <li key={c.id} className="rounded-sm border border-rule bg-parchment-panel p-4">
-            <div className="flex flex-wrap items-center gap-4">
-              <PortraitCircle url={c.portraitUrl} name={c.name} size={56} />
+          <li key={c.id} className="panel min-w-0 p-4 sm:p-5">
+            <Link
+              to={`/characters/${c.id}`}
+              className="flex items-center gap-4 rounded-sm hover:text-accent"
+            >
+              <PortraitCircle url={c.portraitUrl} name={c.name} size={76} />
               <div className="min-w-0 flex-1">
-                <Link
-                  to={`/characters/${c.id}`}
-                  className="block truncate font-semibold text-ink hover:underline"
-                >
-                  {c.name}
-                </Link>
-                <p className="truncate text-sm text-ink-muted">
-                  {c.classes.length > 0
+                <p className="eyebrow">Nivel {c.level}</p>
+                <h2 className="section-title my-1">{c.name}</h2>
+                <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">
+                  {c.classes.length > 1
                     ? c.classes.map((cl) => `${cl.name} ${cl.level}`).join(" / ")
-                    : `${c.className ?? "Sin clase"} ${c.level}`}{" "}
-                  · {c.groupName}
+                    : (c.className ?? c.classes[0]?.name ?? "Sin clase")}
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                className="w-full sm:w-auto"
+            </Link>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
+              <Link
+                to={`/groups/${c.groupId}`}
+                className="flex min-w-0 flex-1 items-center gap-2 text-sm text-ink-muted hover:text-ink"
+              >
+                <Icon icon={UsersRound} size={16} />
+                <span className="truncate">{c.groupName}</span>
+              </Link>
+              <Link to={`/characters/${c.id}/journal`} className="btn btn-ghost">
+                <Icon icon={BookOpen} size={16} /> Diario
+              </Link>
+              <button
+                type="button"
+                className="icon-btn"
+                title="Añadir a otro grupo"
+                aria-label={`Añadir ${c.name} a otro grupo`}
+                aria-expanded={duplicatingId === c.id}
                 onClick={() => setDuplicatingId(duplicatingId === c.id ? null : c.id)}
               >
-                Añadir a otro grupo
-              </Button>
+                <Icon icon={CopyPlus} />
+              </button>
             </div>
 
             {duplicatingId === c.id && (
@@ -107,12 +130,11 @@ function DuplicateForm({ characterId, currentGroupId, groups, onDone }: Duplicat
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="mt-3 flex items-center gap-2 border-t border-rule pt-3"
+      className="mt-3 flex flex-wrap items-end gap-2 border-t border-rule pt-3"
     >
       <SelectField
-        label="Grupo destino"
-        hideLabel
-        wrapperClassName="mb-0 flex-1"
+        label="Añadir a otro grupo"
+        wrapperClassName="mb-0 min-w-0 flex-1"
         {...register("targetGroupId")}
       >
         {otherGroups.map((g) => (

@@ -1,3 +1,5 @@
+import { X } from "lucide";
+import { Icon } from "../ui/Icon";
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -10,7 +12,6 @@ import type { MusicTrack } from "@dnd-manager/shared";
 import { useAmbientPlayerContext } from "../../features/music/AmbientPlayerContext";
 import { SwipeableRow } from "../ui/SwipeableRow";
 import { EmptyState } from "../ui/EmptyState";
-import XIcon from "../icons/x-icon";
 
 function GripIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -39,9 +40,7 @@ function TempQueueRow({ track, canReorder }: { track: MusicTrack; canReorder: bo
         onDelete={() => player.removeFromTempQueue(track.id)}
         deleteLabel={`Quitar ${track.title} de la cola`}
         contentClassName={`flex items-center justify-between gap-2 px-2 py-2 ${
-          isDragging
-            ? "z-10 bg-parchment-panel shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)]"
-            : "bg-parchment-panel"
+          isDragging ? "z-10 bg-surface shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)]" : "bg-surface"
         }`}
       >
         {canReorder && (
@@ -64,7 +63,7 @@ function TempQueueRow({ track, canReorder }: { track: MusicTrack; canReorder: bo
           aria-label={`Quitar ${track.title} de la cola`}
           className="shrink-0 text-ink-muted hover:text-ink"
         >
-          <XIcon size={14} />
+          <Icon icon={X} size={14} />
         </button>
       </SwipeableRow>
     </li>

@@ -8,7 +8,7 @@ export function ProtectedRoute() {
   if (status === "loading") {
     return (
       <div
-        className="flex min-h-screen items-center justify-center bg-parchment"
+        className="flex min-h-screen items-center justify-center bg-canvas"
         role="status"
         aria-label="Cargando sesión"
       >

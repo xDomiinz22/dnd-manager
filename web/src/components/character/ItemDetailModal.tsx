@@ -1,6 +1,7 @@
+import { X } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useEffect } from "react";
 import { useModalTransition } from "../../lib/useMountTransition";
-import XIcon from "../icons/x-icon";
 
 const MODAL_TRANSITION_MS = 150;
 
@@ -44,7 +45,7 @@ export function ItemDetailModal({ title, descriptionHtml, onClose }: ItemDetailM
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-sm border border-rule/70 bg-parchment-panel/60 p-6 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 sm:p-8 ${
+        className={`relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-sm border border-rule/70 bg-surface/60 p-6 shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 sm:p-8 ${
           visible ? "scale-100 opacity-100" : "scale-95 opacity-0"
         }`}
       >
@@ -52,11 +53,11 @@ export function ItemDetailModal({ title, descriptionHtml, onClose }: ItemDetailM
           type="button"
           onClick={handleClose}
           aria-label="Cerrar"
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-parchment-deep/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-layer/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <XIcon size={16} />
+          <Icon icon={X} size={16} />
         </button>
-        <h2 className="pr-8 font-display text-lg tracking-wide text-oxblood">{title}</h2>
+        <h2 className="pr-8 font-display text-lg tracking-wide text-accent">{title}</h2>
         <div
           className="prose-sm mt-3 text-sm text-ink"
           dangerouslySetInnerHTML={{ __html: descriptionHtml }}

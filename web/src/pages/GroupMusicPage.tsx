@@ -1,5 +1,17 @@
+import {
+  Disc3,
+  Ellipsis,
+  FolderInput,
+  ListMusic,
+  ListPlus,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide";
+import { Icon } from "../components/ui/Icon";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -48,7 +60,6 @@ import { SwipeableRow } from "../components/ui/SwipeableRow";
 import { SkeletonPage } from "../components/ui/Skeleton";
 import { PauseIcon, PlayIcon, ShuffleIcon } from "../components/ui/PlayerIcons";
 import { toErrorMessage, useToast } from "../components/ui/Toast";
-import XIcon from "../components/icons/x-icon";
 
 export function GroupMusicPage() {
   const { id: groupId } = useParams<{ id: string }>();
@@ -56,6 +67,7 @@ export function GroupMusicPage() {
   const { data, isLoading, isError, error } = useGroupMusic(groupId!);
   const player = useAmbientPlayerContext();
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
+  const [selectedId, setSelectedId] = useState("");
   const [globalQuery, setGlobalQuery] = useState("");
   const normalizedGlobalQuery = normalizeSearch(globalQuery.trim());
 
@@ -71,98 +83,133 @@ export function GroupMusicPage() {
     data.playlists.forEach((pl) => syncRef.current(pl));
   }, [data, groupId, player.groupId]);
 
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if (isError && !data) {
+    return <div className="page text-danger">{(error as Error).message}</div>;
+  }
+
   if (isLoading || !data) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-10">
+      <div className="page">
         <SkeletonPage rows={4} />
       </div>
     );
   }
-  if (isError) {
-    return (
-      <div className="mx-auto max-w-2xl px-6 py-10 text-oxblood-dark">
-        {(error as Error).message}
-      </div>
-    );
-  }
-
   const isActiveHere = player.groupId === groupId && !!player.currentTrack;
 
+  const selected = data.playlists.find((playlist) => playlist.id === selectedId);
+  const visiblePlaylists = data.playlists.filter(
+    (playlist) =>
+      (!selected || playlist.id === selected.id) &&
+      (!normalizedGlobalQuery ||
+        playlist.tracks.some((track) =>
+          normalizeSearch(track.title).includes(normalizedGlobalQuery),
+        )),
+  );
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
+    <div className="page">
       <ChapterHeading
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to={`/groups/${groupId}`}
-              className="rounded-sm border border-rule px-3 py-1.5 text-ink transition-colors hover:border-rule-strong hover:bg-parchment-deep hover:text-ink"
+          data.canEdit && (
+            <Button
+              variant={showNewPlaylist ? "ghost" : "primary"}
+              onClick={() => setShowNewPlaylist((v) => !v)}
             >
-              Volver al grupo
-            </Link>
-            {data.canEdit && (
-              <Button variant="ghost" onClick={() => setShowNewPlaylist((v) => !v)}>
-                {showNewPlaylist ? "Cancelar" : "Nueva lista"}
-              </Button>
-            )}
-          </div>
+              {!showNewPlaylist && <Icon icon={Plus} />}{" "}
+              {showNewPlaylist ? "Cancelar" : "Nueva lista"}
+            </Button>
+          )
         }
       >
         Música ambiente
       </ChapterHeading>
 
       {showNewPlaylist && (
-        <NewPlaylistForm groupId={groupId!} onDone={() => setShowNewPlaylist(false)} />
+        <NewPlaylistForm
+          groupId={groupId!}
+          onDone={() => {
+            setShowNewPlaylist(false);
+            setSelectedId("");
+            setGlobalQuery("");
+          }}
+        />
       )}
 
       {data.playlists.length === 0 ? (
         <EmptyState
-          title="Sin listas de música todavía."
-          description={data.canEdit ? "Crea una lista para empezar." : undefined}
+          icon={ListMusic}
+          title="Aún no hay listas de reproducción"
+          description={
+            data.canEdit
+              ? "Crea una lista y añade canciones de YouTube para ambientar tu partida."
+              : "El máster puede añadir música para el grupo."
+          }
         />
       ) : (
-        <>
-          <TextField
-            label="Buscar canciones en todas las listas"
-            hideLabel
-            placeholder="Buscar canciones en todas las listas..."
-            wrapperClassName="mb-4"
-            value={globalQuery}
-            onChange={(e) => setGlobalQuery(e.target.value)}
-          />
-          {(() => {
-            const visiblePlaylists = normalizedGlobalQuery
-              ? data.playlists.filter((playlist) =>
-                  playlist.tracks.some((t) =>
-                    normalizeSearch(t.title).includes(normalizedGlobalQuery),
-                  ),
-                )
-              : data.playlists;
-            if (visiblePlaylists.length === 0) {
-              return <EmptyState title="Sin canciones que coincidan con la búsqueda." />;
-            }
-            return (
-              <div className="space-y-4">
-                {visiblePlaylists.map((playlist) => (
-                  <PlaylistCard
-                    key={playlist.id}
-                    groupId={groupId!}
-                    playlist={playlist}
-                    allPlaylists={data.playlists}
-                    canEdit={data.canEdit}
-                    currentUserId={user?.id ?? null}
-                    activeTrackId={isActiveHere ? player.currentTrack!.id : null}
-                    isPlaying={player.isPlaying}
-                    onPlayTrack={(trackId) => player.playFromPlaylist(groupId!, playlist, trackId)}
-                    onTogglePlayPause={player.togglePlayPause}
-                    onPlayShuffled={() => player.playFromPlaylistShuffled(groupId!, playlist)}
-                    onAddToTempQueue={(track) => player.addToTempQueue(track, groupId!)}
-                    globalQuery={normalizedGlobalQuery}
-                  />
-                ))}
-              </div>
-            );
-          })()}
-        </>
+        <div className="music-layout">
+          <aside className="panel playlist-index" aria-label="Listas de reproducción">
+            <h2 className="mb-3 hidden font-display text-lg font-medium md:block">Biblioteca</h2>
+            <button type="button" aria-pressed={!selected} onClick={() => setSelectedId("")}>
+              <Icon icon={ListMusic} size={17} />
+              Todas las listas
+            </button>
+            {data.playlists.map((playlist) => (
+              <button
+                type="button"
+                key={playlist.id}
+                aria-pressed={selected?.id === playlist.id}
+                onClick={() => setSelectedId(playlist.id)}
+              >
+                <Icon icon={Disc3} size={17} />
+                <span className="truncate">{playlist.name}</span>
+                <span className="ml-auto text-xs">{playlist.tracks.length}</span>
+              </button>
+            ))}
+          </aside>
+          <div className="min-w-0">
+            <div className="relative mb-4">
+              <Icon
+                icon={Search}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
+              />
+              <TextField
+                type="search"
+                label="Buscar canciones"
+                hideLabel
+                placeholder={
+                  selected
+                    ? "Buscar canciones en esta lista"
+                    : "Buscar canciones en todas las listas"
+                }
+                className="pl-10"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+              />
+            </div>
+            {visiblePlaylists.length === 0 && (
+              <EmptyState title="No hay canciones que coincidan con la búsqueda." />
+            )}
+            <div className="space-y-4">
+              {visiblePlaylists.map((playlist) => (
+                <PlaylistCard
+                  key={playlist.id}
+                  groupId={groupId!}
+                  playlist={playlist}
+                  allPlaylists={data.playlists}
+                  canEdit={data.canEdit}
+                  currentUserId={user?.id ?? null}
+                  activeTrackId={isActiveHere ? player.currentTrack!.id : null}
+                  isPlaying={player.isPlaying}
+                  onPlayTrack={(trackId) => player.playFromPlaylist(groupId!, playlist, trackId)}
+                  onTogglePlayPause={player.togglePlayPause}
+                  onPlayShuffled={() => player.playFromPlaylistShuffled(groupId!, playlist)}
+                  onAddToTempQueue={(track) => player.addToTempQueue(track, groupId!)}
+                  globalQuery={normalizedGlobalQuery}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -202,7 +249,6 @@ function PlaylistCard({
   const [confirmingTrackId, setConfirmingTrackId] = useState<string | null>(null);
   const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
   const [movingTrackId, setMovingTrackId] = useState<string | null>(null);
-  const [localQuery, setLocalQuery] = useState("");
   const [dragOrderIds, setDragOrderIds] = useState<string[] | null>(null);
   const deletePlaylist = useDeletePlaylist(groupId);
   const deleteTrack = useDeleteTrack(groupId);
@@ -236,17 +282,14 @@ function PlaylistCard({
         .filter(Boolean) as MusicTrack[])
     : playlist.tracks;
 
-  const normalizedLocalQuery = normalizeSearch(localQuery.trim());
   const visibleTracks = orderedTracks.filter((track) => {
     const title = normalizeSearch(track.title);
     if (globalQuery && !title.includes(globalQuery)) return false;
-    if (normalizedLocalQuery && !title.includes(normalizedLocalQuery)) return false;
     return true;
   });
   // Arrastrar solo tiene sentido si se ve la lista completa sin filtrar —
   // reordenar un subconjunto visible dejaría ambiguo qué pasa con el resto.
-  const canReorder =
-    canEdit && visibleTracks.length === orderedTracks.length && orderedTracks.length > 1;
+  const canReorder = canEdit && !globalQuery && orderedTracks.length > 1;
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -278,7 +321,7 @@ function PlaylistCard({
   function handleDeleteTrack(trackId: string) {
     deleteTrack.mutate(trackId, {
       onSuccess: () => setConfirmingTrackId(null),
-      onError: (err) => toast.error(toErrorMessage(err, "No se pudo borrar el track.")),
+      onError: (err) => toast.error(toErrorMessage(err, "No se pudo borrar la canción.")),
     });
   }
 
@@ -287,10 +330,10 @@ function PlaylistCard({
       { trackId, input: { playlistId: targetPlaylistId } },
       {
         onSuccess: () => {
-          toast.success("Track movido.");
+          toast.success("Canción movida.");
           setMovingTrackId(null);
         },
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo mover el track.")),
+        onError: (err) => toast.error(toErrorMessage(err, "No se pudo mover la canción.")),
       },
     );
   }
@@ -321,31 +364,46 @@ function PlaylistCard({
           />
         ) : (
           <>
-            <h2 className="font-display text-sm tracking-wide text-oxblood">{playlist.name}</h2>
-            <div className="flex shrink-0 items-center gap-2">
+            <h2 className="flex min-w-0 items-center gap-2.5 font-display text-xl font-medium">
+              <Icon icon={Disc3} className="hidden text-accent sm:block" size={23} />
+              {playlist.name}
+            </h2>
+            <div className="flex shrink-0 items-center gap-0.5">
               {playlist.tracks.length > 0 && (
                 <button
                   type="button"
                   onClick={onPlayShuffled}
                   aria-label={`Reproducir "${playlist.name}" en orden aleatorio`}
                   title="Reproducir en orden aleatorio"
-                  className="flex h-7 w-7 items-center justify-center rounded-sm text-ink-muted transition-shadow hover:bg-parchment-deep/60 hover:text-ink"
+                  className="icon-btn"
                 >
                   <ShuffleIcon className="h-4 w-4" />
                 </button>
               )}
               {canEdit && (
                 <>
-                  <Button variant="ghost" onClick={() => setRenaming(true)}>
-                    Renombrar
-                  </Button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Renombrar ${playlist.name}`}
+                    title="Renombrar lista"
+                    onClick={() => setRenaming(true)}
+                  >
+                    <Icon icon={Pencil} size={16} />
+                  </button>
                   <div className="relative">
-                    <Button variant="danger" onClick={() => setConfirmingDelete((v) => !v)}>
-                      Borrar
-                    </Button>
+                    <button
+                      type="button"
+                      className="icon-btn hover:text-danger"
+                      aria-label={`Borrar ${playlist.name}`}
+                      title="Borrar lista"
+                      onClick={() => setConfirmingDelete((v) => !v)}
+                    >
+                      <Icon icon={Trash2} size={16} />
+                    </button>
                     {confirmingDelete && (
                       <MiniConfirmPopover
-                        message={`¿Borrar "${playlist.name}" y todos sus tracks?`}
+                        message={`¿Borrar "${playlist.name}" y todas sus canciones?`}
                         isLoading={deletePlaylist.isPending}
                         onConfirm={handleDeletePlaylist}
                         onCancel={() => setConfirmingDelete(false)}
@@ -360,12 +418,12 @@ function PlaylistCard({
       </div>
 
       {canEdit && !renaming && (
-        <label className="mb-2 flex items-center gap-2 text-xs text-ink-muted">
+        <label className="mb-3 flex items-center gap-2 text-sm text-ink-muted">
           <input
             type="checkbox"
             checked={playlist.openToAll}
             onChange={(e) => handleToggleOpenToAll(e.target.checked)}
-            className="accent-oxblood"
+            className="accent-accent"
           />
           Cualquiera puede añadir canciones
         </label>
@@ -374,19 +432,8 @@ function PlaylistCard({
         <p className="mb-2 text-xs text-ink-muted">Lista abierta: cualquiera puede añadir.</p>
       )}
 
-      {playlist.tracks.length > 0 && (
-        <TextField
-          label={`Buscar en "${playlist.name}"`}
-          hideLabel
-          placeholder="Buscar en esta lista..."
-          wrapperClassName="mb-2"
-          value={localQuery}
-          onChange={(e) => setLocalQuery(e.target.value)}
-        />
-      )}
-
       {playlist.tracks.length === 0 ? (
-        <p className="text-sm text-ink-muted">Sin tracks.</p>
+        <p className="text-sm text-ink-muted">Esta lista aún no tiene canciones.</p>
       ) : visibleTracks.length === 0 ? (
         <p className="text-sm text-ink-muted">Sin resultados para la búsqueda.</p>
       ) : (
@@ -395,7 +442,7 @@ function PlaylistCard({
             items={visibleTracks.map((t) => t.id)}
             strategy={verticalListSortingStrategy}
           >
-            <ul className="space-y-1">
+            <ul className="divide-y divide-rule border-y border-rule">
               {visibleTracks.map((track) => (
                 <TrackRow
                   key={track.id}
@@ -441,8 +488,8 @@ function PlaylistCard({
             onDone={() => setAddingTrack(false)}
           />
         ) : (
-          <Button variant="ghost" className="mt-2" onClick={() => setAddingTrack(true)}>
-            + Añadir track
+          <Button variant="ghost" className="mt-4" onClick={() => setAddingTrack(true)}>
+            <Icon icon={Plus} size={15} /> Añadir canción
           </Button>
         ))}
     </Card>
@@ -512,6 +559,7 @@ function TrackRow({
   /** Deslizar de izquierda a derecha: añadir a la cola "Reproducir después". */
   onAddToTempQueue: () => void;
 }) {
+  const [actionsOpen, setActionsOpen] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: track.id,
     disabled: !canReorder,
@@ -519,7 +567,11 @@ function TrackRow({
   const style = { transform: CSS.Transform.toString(transform), transition };
 
   return (
-    <li ref={setNodeRef} style={style} className="overflow-hidden rounded-sm">
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`relative min-w-0 ${isMoving || isConfirming ? "z-10" : ""}`}
+    >
       {isEditing ? (
         <div className="px-2 py-1">
           <EditTrackForm groupId={groupId} track={track} onDone={onDoneEdit} />
@@ -527,22 +579,22 @@ function TrackRow({
       ) : (
         <SwipeableRow
           onSwipeRight={onAddToTempQueue}
-          onDelete={canDeleteThis ? onConfirmDelete : undefined}
+          onDelete={canDeleteThis ? onToggleConfirm : undefined}
           // Fondos siempre OPACOS a propósito (nunca `/NN` de opacidad): esta
           // fila se desliza por encima de los "bolsillos" de borrar/añadir de
           // `SwipeableRow` — un fondo translúcido deja que se transparenten
           // en reposo (bug real reportado: el cubo de borrar se veía con solo
           // pasar el ratón por encima, porque el hover anterior usaba
-          // `bg-parchment-deep/40`). `color-mix()` mezcla en el momento los
+          // `bg-layer/40`). `color-mix()` mezcla en el momento los
           // colores ya resueltos (los dos temas usan variables CSS), así que
           // el resultado sigue siendo opaco en los dos sin tener que
           // precalcular un hex distinto por tema.
-          contentClassName={`flex items-center justify-between gap-2 px-2 py-1 ${
+          contentClassName={`flex flex-wrap items-center justify-between gap-1 py-2 px-1 sm:gap-2 sm:px-2 ${
             isDragging
-              ? "z-10 bg-parchment-panel shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)]"
+              ? "z-10 bg-surface shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)]"
               : isCurrent
-                ? "bg-[color-mix(in_srgb,var(--color-oxblood)_10%,var(--color-parchment-panel))] shadow-[inset_0_0_0_1px_rgb(from_var(--color-oxblood)_r_g_b/0.35)]"
-                : "bg-parchment-panel hover:bg-[color-mix(in_srgb,var(--color-parchment-deep)_40%,var(--color-parchment-panel))]"
+                ? "bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-surface))] shadow-[inset_0_0_0_1px_rgb(from_var(--color-accent)_r_g_b/0.35)]"
+                : "bg-surface hover:bg-[color-mix(in_srgb,var(--color-layer)_40%,var(--color-surface))]"
           }`}
         >
           {canReorder && (
@@ -560,8 +612,9 @@ function TrackRow({
           <button
             type="button"
             onClick={() => (isCurrent ? onTogglePlayPause() : onPlayTrack())}
-            className={`flex min-w-0 flex-1 items-center gap-2 text-left text-sm ${
-              isCurrent ? "text-oxblood" : "text-ink"
+            title={track.title}
+            className={`flex min-w-0 flex-1 items-center gap-3 text-left text-sm ${
+              isCurrent ? "text-accent" : "text-ink"
             }`}
           >
             {isCurrent ? (
@@ -573,67 +626,93 @@ function TrackRow({
             ) : (
               <PlayIcon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
             )}
-            <span className="min-w-0 flex-1 truncate">
-              {track.title}
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 [overflow-wrap:anywhere]">{track.title}</span>
               {track.addedByUsername && (
-                <span className="text-ink-muted"> · {track.addedByUsername}</span>
+                <span className="block truncate text-xs text-ink-muted">
+                  {track.addedByUsername}
+                </span>
               )}
             </span>
           </button>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="track-actions flex shrink-0 items-center" data-no-swipe>
+            <button
+              type="button"
+              onClick={onAddToTempQueue}
+              className="icon-btn"
+              title="Reproducir después"
+              aria-label={`Añadir ${track.title} a la cola`}
+            >
+              <Icon icon={ListPlus} size={18} />
+            </button>
             {canDeleteThis && (
               <button
                 type="button"
-                data-no-swipe
-                onClick={onStartEdit}
-                aria-label={`Editar ${track.title}`}
-                className="text-xs text-ink-muted hover:text-ink"
+                onClick={() => setActionsOpen(!actionsOpen)}
+                className="icon-btn sm:hidden"
+                aria-label={`Opciones de ${track.title}`}
+                aria-expanded={actionsOpen}
               >
-                Editar
+                <Icon icon={Ellipsis} size={19} />
               </button>
             )}
-            {canDeleteThis && otherPlaylists.length > 0 && (
-              <div className="relative" data-no-swipe>
+          </div>
+          {canDeleteThis && (
+            <div
+              data-no-swipe
+              className={`track-options w-full items-center justify-end gap-1 sm:flex sm:w-auto ${actionsOpen ? "flex" : "hidden"}`}
+            >
+              <button
+                type="button"
+                onClick={onStartEdit}
+                className="icon-btn"
+                title="Editar canción"
+                aria-label={`Editar ${track.title}`}
+              >
+                <Icon icon={Pencil} size={15} />
+                <span className="sm:hidden">Editar</span>
+              </button>
+              {otherPlaylists.length > 0 && (
                 <button
                   type="button"
                   onClick={onToggleMove}
+                  className="icon-btn"
+                  title="Mover a otra lista"
                   aria-label={`Mover ${track.title} a otra lista`}
-                  className="text-xs text-ink-muted hover:text-ink"
                 >
-                  Mover
+                  <Icon icon={FolderInput} size={16} />
+                  <span className="sm:hidden">Mover</span>
                 </button>
-                {isMoving && (
-                  <MoveTrackMenu
-                    playlists={otherPlaylists}
-                    isLoading={isMoveLoading}
-                    onSelect={onSelectMove}
-                    onCancel={onCancelMove}
-                  />
-                )}
-              </div>
-            )}
-            {canDeleteThis && (
-              <div className="relative" data-no-swipe>
-                <button
-                  type="button"
-                  onClick={onToggleConfirm}
-                  aria-label={`Borrar ${track.title}`}
-                  className="flex h-6 w-6 items-center justify-center rounded-sm text-oxblood-dark hover:bg-parchment-deep/60"
-                >
-                  <XIcon size={14} />
-                </button>
-                {isConfirming && (
-                  <MiniConfirmPopover
-                    message={`¿Borrar "${track.title}"?`}
-                    isLoading={isDeleting}
-                    onConfirm={onConfirmDelete}
-                    onCancel={onCancelConfirm}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+              )}
+              <button
+                type="button"
+                onClick={onToggleConfirm}
+                className="icon-btn hover:text-danger"
+                title="Borrar canción"
+                aria-label={`Borrar ${track.title}`}
+              >
+                <Icon icon={Trash2} size={15} />
+                <span className="sm:hidden">Borrar</span>
+              </button>
+            </div>
+          )}
         </SwipeableRow>
+      )}
+      {canDeleteThis && isMoving && (
+        <MoveTrackMenu
+          playlists={otherPlaylists}
+          isLoading={isMoveLoading}
+          onSelect={onSelectMove}
+          onCancel={onCancelMove}
+        />
+      )}
+      {canDeleteThis && isConfirming && (
+        <MiniConfirmPopover
+          message={`¿Borrar "${track.title}"?`}
+          isLoading={isDeleting}
+          onConfirm={onConfirmDelete}
+          onCancel={onCancelConfirm}
+        />
       )}
     </li>
   );
@@ -667,7 +746,7 @@ function NewPlaylistForm({ groupId, onDone }: { groupId: string; onDone: () => v
         {...register("name")}
       />
       <label className="mb-4 flex items-center gap-2 text-sm text-ink-muted">
-        <input type="checkbox" className="accent-oxblood" {...register("openToAll")} />
+        <input type="checkbox" className="accent-accent" {...register("openToAll")} />
         Lista abierta a todos (cualquier miembro puede añadir canciones)
       </label>
       <Button type="submit" isLoading={createPlaylist.isPending} loadingText="Creando...">
@@ -711,11 +790,15 @@ function RenamePlaylistForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-1 items-center gap-2">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+    >
       <TextField
         label="Nombre"
         hideLabel
-        wrapperClassName="mb-0 flex-1"
+        wrapperClassName="mb-0 min-w-36 flex-1"
         error={errors.name?.message}
         {...register("name")}
       />
@@ -751,10 +834,10 @@ function AddTrackForm({
       { playlistId, input: values },
       {
         onSuccess: () => {
-          toast.success("Track añadido.");
+          toast.success("Canción añadida.");
           onDone();
         },
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo añadir el track.")),
+        onError: (err) => toast.error(toErrorMessage(err, "No se pudo añadir la canción.")),
       },
     );
   }
@@ -763,7 +846,7 @@ function AddTrackForm({
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-2 border-t border-rule pt-2">
       <TextField
         label="Título"
-        placeholder="Título del track"
+        placeholder="Título de la canción"
         wrapperClassName="mb-2"
         error={errors.title?.message}
         {...register("title")}
@@ -815,10 +898,10 @@ function EditTrackForm({
       { trackId: track.id, input: values },
       {
         onSuccess: () => {
-          toast.success("Track actualizado.");
+          toast.success("Canción actualizada.");
           onDone();
         },
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar el track.")),
+        onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar la canción.")),
       },
     );
   }
@@ -827,7 +910,7 @@ function EditTrackForm({
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="py-1">
       <TextField
         label="Título"
-        placeholder="Título del track"
+        placeholder="Título de la canción"
         wrapperClassName="mb-2"
         error={errors.title?.message}
         {...register("title")}

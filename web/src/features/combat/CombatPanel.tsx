@@ -1,3 +1,5 @@
+import { Dices, Swords, X } from "lucide";
+import { Icon } from "../../components/ui/Icon";
 import { useState, type ReactNode } from "react";
 import type {
   CharacterFull,
@@ -25,7 +27,6 @@ import {
 import { PortraitCircle } from "../../components/character/PortraitCircle";
 import { Button } from "../../components/ui/Button";
 import { toErrorMessage, useToast } from "../../components/ui/Toast";
-import XIcon from "../../components/icons/x-icon";
 
 interface CombatPanelProps {
   groupId: string;
@@ -60,8 +61,9 @@ export function CombatPanel({
     if (!isMaster) return null;
     return (
       <div className="mb-3 border-b border-rule pb-3">
-        <Button variant="ghost" onClick={() => setStarting((v) => !v)}>
-          {starting ? "Cancelar" : "⚔ Iniciar combate"}
+        <Button variant="ghost" className="w-full" onClick={() => setStarting((v) => !v)}>
+          <Icon icon={Swords} size={16} />
+          {starting ? "Cancelar" : "Iniciar combate"}
         </Button>
         {starting && (
           <StartCombatForm
@@ -132,7 +134,7 @@ function StartCombatForm({
   }
 
   return (
-    <div className="mt-2 space-y-3 rounded-sm border border-rule bg-parchment-panel p-3">
+    <div className="mt-2 space-y-3 rounded-sm border border-rule bg-surface p-3">
       <div>
         <p className="mb-1 text-xs text-ink-muted">Personajes</p>
         <ul className="space-y-1">
@@ -143,7 +145,7 @@ function StartCombatForm({
                   type="checkbox"
                   checked={selectedCharacters.has(c.id)}
                   onChange={() => toggleCharacter(c.id)}
-                  className="accent-oxblood"
+                  className="accent-accent"
                 />
                 <PortraitCircle url={c.portraitUrl} name={c.name} size={22} />
                 {c.name}
@@ -165,6 +167,7 @@ function StartCombatForm({
                   type="number"
                   min={0}
                   max={20}
+                  aria-label={`Cantidad de ${item.enemy.name}`}
                   value={enemyCounts[item.enemy.id] ?? 0}
                   onChange={(e) =>
                     setEnemyCounts((prev) => ({
@@ -172,7 +175,7 @@ function StartCombatForm({
                       [item.enemy.id]: Number(e.target.value),
                     }))
                   }
-                  className="w-14 rounded-sm border border-rule-strong bg-parchment px-1.5 py-0.5 text-center text-ink"
+                  className="w-14 rounded-sm border border-rule-strong bg-canvas px-1.5 py-0.5 text-center text-ink"
                 />
               </li>
             ))}
@@ -247,9 +250,10 @@ function CombatSidebar({
 
   return (
     <div className="mb-3 border-b border-rule pb-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="font-display text-xs tracking-wide text-oxblood">
-          ⚔ Combate {orderLocked ? `— Ronda ${round}` : "— tirando iniciativa"}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-accent">
+          <Icon icon={Swords} size={16} className="mr-1 inline" /> Combate{" "}
+          {orderLocked ? `— Ronda ${round}` : "— tirando iniciativa"}
         </h3>
         {isMaster && (
           <div className="flex flex-wrap gap-1.5">
@@ -299,16 +303,14 @@ function CombatSidebar({
             <li
               key={p.id}
               className={`rounded-sm border px-2 py-1.5 ${
-                isCurrentTurn
-                  ? "border-oxblood bg-oxblood/[0.08]"
-                  : "border-rule bg-parchment-panel"
+                isCurrentTurn ? "border-accent bg-accent/[0.08]" : "border-rule bg-surface"
               }`}
             >
               <div className="flex items-center gap-2">
                 <PortraitCircle url={p.portraitUrl} name={p.displayName} size={24} />
                 <span className="min-w-0 flex-1 truncate text-sm text-ink">{p.displayName}</span>
                 {p.initiativeTotal !== null ? (
-                  <span className="font-display text-sm font-semibold text-oxblood">
+                  <span className="font-display text-sm font-semibold text-accent">
                     {p.initiativeTotal}
                   </span>
                 ) : canRoll ? (
@@ -319,7 +321,7 @@ function CombatSidebar({
                     isLoading={rollInitiative.isPending}
                     loadingText="..."
                   >
-                    🎲 Iniciativa
+                    <Icon icon={Dices} size={15} className="inline" /> Iniciativa
                   </Button>
                 ) : (
                   <span className="text-xs text-ink-muted">esperando</span>
@@ -410,42 +412,42 @@ function EffectBadges({
       {participant.effects.map((effect) => (
         <span
           key={effect.id}
-          className="inline-flex items-center gap-1 rounded-full border border-rule-strong bg-parchment px-1.5 py-0.5 text-[0.65rem] text-ink"
+          className="inline-flex items-center gap-1 rounded-full border border-rule-strong bg-canvas px-1.5 py-0.5 text-xs text-ink"
         >
           {effect.name} · {effect.roundsRemaining}
           {canControl && (
             <button
               type="button"
               onClick={() => handleRemove(effect.id)}
-              className="text-ink-muted hover:text-oxblood"
+              className="text-ink-muted hover:text-accent"
               aria-label={`Quitar ${effect.name}`}
             >
-              <XIcon size={11} />
+              <Icon icon={X} size={11} />
             </button>
           )}
         </span>
       ))}
       {canControl &&
         (adding ? (
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex flex-wrap items-center gap-1">
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Efecto"
-              className="w-20 rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-[0.65rem] text-ink outline-none focus:border-oxblood"
+              className="w-20 rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
             />
             <input
               type="number"
               min={1}
               value={amount}
               onChange={(e) => setAmount(Math.max(1, Number(e.target.value) || 1))}
-              className="w-10 rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-[0.65rem] text-ink outline-none focus:border-oxblood"
+              className="w-10 rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
             />
             <select
               value={unit}
               onChange={(e) => setUnit(e.target.value as "rounds" | "minutes" | "hours")}
-              className="rounded-sm border border-rule-strong bg-parchment px-1 py-0.5 text-[0.65rem] text-ink outline-none focus:border-oxblood"
+              className="rounded-sm border border-rule-strong bg-canvas px-1 py-0.5 text-xs text-ink outline-none focus:border-accent"
             >
               <option value="rounds">rondas</option>
               <option value="minutes">min</option>
@@ -455,14 +457,14 @@ function EffectBadges({
               type="button"
               onClick={handleApply}
               disabled={applyEffect.isPending}
-              className="text-[0.65rem] text-oxblood hover:underline"
+              className="text-xs text-accent hover:underline"
             >
               Aplicar
             </button>
             <button
               type="button"
               onClick={() => setAdding(false)}
-              className="text-[0.65rem] text-ink-muted hover:underline"
+              className="text-xs text-ink-muted hover:underline"
             >
               Cancelar
             </button>
@@ -471,7 +473,7 @@ function EffectBadges({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="text-[0.65rem] text-ink-muted hover:text-oxblood"
+            className="text-xs text-ink-muted hover:text-accent"
           >
             + efecto
           </button>
@@ -521,7 +523,7 @@ function MiniButton({ children, onClick }: { children: ReactNode; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className="rounded-sm border border-rule-strong px-2 py-1 text-left text-xs text-ink hover:border-rule-strong hover:bg-parchment-deep/40"
+      className="rounded-sm border border-rule-strong px-2 py-1 text-left text-xs text-ink hover:border-rule-strong hover:bg-layer/40"
     >
       {children}
     </button>
@@ -614,14 +616,16 @@ function CurrentTurnActions({
       content = (
         <ul className="max-h-72 space-y-1.5 overflow-y-auto">
           {enemy.quickAttacks.map((a, i) => (
-            <li key={i} className="rounded-sm border border-rule bg-parchment px-2 py-1.5">
+            <li key={i} className="rounded-sm border border-rule bg-canvas px-2 py-1.5">
               <div className="mb-1 truncate text-xs text-ink">{a.name}</div>
               <div className="flex flex-wrap gap-1.5">
                 <EditableRollButton
                   formula={a.attackFormula}
                   onRoll={(formula) => handleRoll(`Ataque: ${a.name}`, formula)}
                   renderButton={(formula, onClick) => (
-                    <MiniButton onClick={onClick}>🎲 Atacar ({formula})</MiniButton>
+                    <MiniButton onClick={onClick}>
+                      <Icon icon={Dices} size={15} className="inline" /> Atacar ({formula})
+                    </MiniButton>
                   )}
                 />
                 {a.damageFormula && (
@@ -629,7 +633,9 @@ function CurrentTurnActions({
                     formula={a.damageFormula}
                     onRoll={(formula) => handleRoll(`Daño: ${a.name}`, formula)}
                     renderButton={(formula, onClick) => (
-                      <MiniButton onClick={onClick}>🎲 Daño ({formula})</MiniButton>
+                      <MiniButton onClick={onClick}>
+                        <Icon icon={Dices} size={15} className="inline" /> Daño ({formula})
+                      </MiniButton>
                     )}
                   />
                 )}
@@ -670,10 +676,8 @@ function CurrentTurnActions({
   }
 
   return (
-    <div className="mt-2 rounded-sm border border-oxblood/40 bg-oxblood/[0.05] p-2">
-      <p className="mb-1.5 text-xs font-semibold text-oxblood">
-        Turno de {participant.displayName}
-      </p>
+    <div className="mt-2 rounded-sm border border-accent/40 bg-accent/[0.05] p-2">
+      <p className="mb-1.5 text-xs font-semibold text-accent">Turno de {participant.displayName}</p>
       {content}
     </div>
   );

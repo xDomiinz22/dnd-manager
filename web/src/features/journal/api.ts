@@ -5,10 +5,21 @@ import type {
   JournalPageView,
   UpdateJournalPageInput,
 } from "@dnd-manager/shared";
-import { apiFetch } from "../../lib/api";
+import { ApiError, apiFetch } from "../../lib/api";
+
+/** El diario se crea al guardar su primera página: hasta entonces no es un error, está vacío. */
+async function orNullIfMissing(request: Promise<Journal>): Promise<Journal | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "JOURNAL_NOT_FOUND") return null;
+    throw error;
+  }
+}
 
 export const journalApi = {
-  getGroupJournal: (groupId: string) => apiFetch<Journal>(`/groups/${groupId}/journal`),
+  getGroupJournal: (groupId: string) =>
+    orNullIfMissing(apiFetch<Journal>(`/groups/${groupId}/journal`)),
   importGroupJournal: (groupId: string, input: JournalImportPayload) =>
     apiFetch<Journal>(`/groups/${groupId}/journal/import`, {
       method: "POST",
@@ -28,7 +39,7 @@ export const journalApi = {
     apiFetch<void>(`/groups/${groupId}/journal/pages/${pageId}`, { method: "DELETE" }),
 
   getCharacterJournal: (characterId: string) =>
-    apiFetch<Journal>(`/characters/${characterId}/journal`),
+    orNullIfMissing(apiFetch<Journal>(`/characters/${characterId}/journal`)),
   createCharacterPage: (characterId: string, input: CreateJournalPageInput) =>
     apiFetch<JournalPageView>(`/characters/${characterId}/journal/pages`, {
       method: "POST",

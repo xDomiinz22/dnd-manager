@@ -1,3 +1,5 @@
+import { X } from "lucide";
+import { Icon } from "./Icon";
 import {
   createContext,
   useCallback,
@@ -7,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import XIcon from "../icons/x-icon";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -30,9 +31,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const KIND_CLASSES: Record<ToastKind, string> = {
-  success: "border-moss bg-[#E3E8D0] text-moss",
-  error: "border-oxblood bg-[#F3DCDD] text-oxblood-dark",
-  info: "border-rule bg-parchment-panel text-ink",
+  success: "border-moss/50 bg-surface text-moss",
+  error: "border-danger/50 bg-surface text-danger",
+  info: "border-rule bg-surface text-ink",
 };
 
 const TOAST_DURATION_MS = 4000;
@@ -69,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+        className="pointer-events-none fixed top-4 right-4 z-[60] sm:top-auto sm:bottom-[calc(var(--player-bar-height,0px)+1rem)] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
       >
         {toasts.map((t) => (
           <ToastEntry key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />
@@ -102,7 +103,7 @@ function ToastEntry({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => v
           aria-label="Cerrar notificación"
           className="shrink-0 text-current opacity-70 hover:opacity-100"
         >
-          <XIcon size={14} />
+          <Icon icon={X} size={14} />
         </button>
       </div>
     </div>

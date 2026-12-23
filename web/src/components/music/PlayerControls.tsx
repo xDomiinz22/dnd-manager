@@ -26,9 +26,8 @@ interface PlayerControlsProps {
 const ICON_BUTTON =
   "flex h-8 w-8 items-center justify-center rounded-sm transition-shadow disabled:opacity-30";
 
-const TOGGLE_ACTIVE =
-  "bg-oxblood text-ivory shadow-[0_0_0_1px_rgba(201,162,39,0.6)] hover:bg-oxblood-dark";
-const TOGGLE_INACTIVE = "text-ink-muted hover:bg-parchment-deep/60 hover:text-ink";
+const TOGGLE_ACTIVE = "bg-accent text-on-accent hover:bg-accent-hover";
+const TOGGLE_INACTIVE = "text-ink-muted hover:bg-layer/60 hover:text-ink";
 
 /**
  * Fila de controles de transporte compartida entre la barra "reproduciendo
@@ -65,8 +64,8 @@ export function PlayerControls({
           onPrev();
           e.currentTarget.blur();
         }}
-        aria-label="Track anterior"
-        className={`${ICON_BUTTON} text-ink hover:bg-parchment-deep/60 hover:text-ink`}
+        aria-label="Canción anterior"
+        className={`${ICON_BUTTON} text-ink hover:bg-layer/60 hover:text-ink`}
       >
         <SkipPrevIcon />
       </button>
@@ -78,7 +77,7 @@ export function PlayerControls({
         }}
         disabled={!isReady}
         aria-label={isPlaying ? "Pausar" : "Reproducir"}
-        className={`${ICON_BUTTON} text-oxblood hover:bg-parchment-deep/60`}
+        className={`${ICON_BUTTON} text-accent hover:bg-layer/60`}
       >
         {isPlaying ? <PauseIcon className="h-5 w-5" /> : <PlayIcon className="h-5 w-5" />}
       </button>
@@ -88,15 +87,15 @@ export function PlayerControls({
           onNext();
           e.currentTarget.blur();
         }}
-        aria-label="Siguiente track"
-        className={`${ICON_BUTTON} text-ink hover:bg-parchment-deep/60 hover:text-ink`}
+        aria-label="Canción siguiente"
+        className={`${ICON_BUTTON} text-ink hover:bg-layer/60 hover:text-ink`}
       >
         <SkipNextIcon />
       </button>
       <button
         type="button"
         onClick={onToggleLoop}
-        aria-label="Repetir este track"
+        aria-label="Repetir esta canción"
         aria-pressed={loop}
         className={`${ICON_BUTTON} ${loop ? TOGGLE_ACTIVE : TOGGLE_INACTIVE}`}
       >
@@ -111,7 +110,7 @@ export function PlayerControls({
           value={volume}
           onChange={(e) => onVolumeChange(Number(e.target.value))}
           aria-label="Volumen"
-          className="w-20 accent-oxblood"
+          className="w-20 accent-accent"
         />
       </div>
     </div>

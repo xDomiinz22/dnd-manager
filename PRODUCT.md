@@ -1,36 +1,24 @@
-# Product
+# Umbral
 
-## Register
+Umbral reúne el material de una campaña de Dungeons & Dragons 5e y las herramientas que se usan para jugarla. Cada grupo reúne a sus miembros, personajes, diario, mapas, música y enemigos. Una persona puede dirigir una campaña y jugar en otra.
 
-product
+## Quién lo usa
 
-## Users
+- **Quien dirige** prepara la partida en un ordenador, importa fichas de Foundry, sitúa lugares en el mapa y prepara encuentros y música. Durante el combate necesita ver la iniciativa y consultar las fichas del grupo.
+- **Quien juega** suele consultar la ficha entre turnos, a menudo con el móvil en la mano. Necesita encontrar una habilidad, tirar dados, modificar los puntos de golpe y anotar algo sin perder de vista lo que ocurre en la mesa.
 
-Grupos de Dungeons & Dragons 5e (Masters y jugadores) que usan la app entre sesiones y durante ellas para gestionar fichas de personaje, journals de campaña y la logística del grupo (miembros, invitaciones). Se abre en portátil o móvil, a veces con la mesa de juego físicamente delante.
+## Qué debe resultar fácil
 
-## Product Purpose
+1. **Entrar en una partida.** Inicio da acceso directo a grupos y personajes. Crear y unirse con código son acciones independientes. El rol siempre corresponde al grupo abierto.
+2. **Preparar la sesión.** El máster tiene a mano el reparto de fichas, los permisos, los mapas y los enemigos. El diario de grupo permite escribir desde cero o importar una colección de Obsidian.
+3. **Jugar.** La ficha da prioridad a las estadísticas y la búsqueda. El chat, las tiradas y los turnos comparten un panel accesible desde las herramientas del grupo.
+4. **Recordar la historia.** El diario de grupo y el de cada personaje se distinguen por el título y el contexto. Al seguir un enlace entre páginas se conserva el índice.
 
-Sustituir hojas de personaje en papel/PDF sueltas y journals dispersos por un espacio centralizado por grupo: importar fichas del export de Foundry, llevar el registro vivo de una campaña (journal con wiki-links y backlinks) y gestionar quién ve qué ficha.
+## Principios de producto
 
-## Brand Personality
+- Tratar el tiempo de cada turno como un recurso compartido. Las acciones frecuentes deben estar visibles y los controles administrativos pueden desplegarse a petición.
+- Mantener la privacidad de las fichas. El acceso completo corresponde al dueño y al máster. El resto del grupo ve el retrato y el nombre.
+- Indicar qué se perderá al borrar, regenerar una invitación, importar un diario o finalizar la partida. Conservar el texto si falla el guardado.
+- Usar español directo y los términos que reconoce la mesa. Reservar la ambientación de fantasía para la identidad y las ilustraciones. Los controles deben explicar la acción que realizan.
 
-**"Tomo del Jugador"**: la app debe sentirse como tener el manual de reglas físico abierto sobre la mesa, no como una herramienta SaaS genérica. Referencia concreta: el Player's Handbook de D&D 5e — pergamino/vitela envejecida como fondo, tinta oxblood (granate profundo) y dorado a lámina como acentos, tipografía de cabecera tipo grabado (Cinzel) sobre cuerpo de texto en una serif de libro antiguo (EB Garamond). Cada página de la app se trata como un capítulo del tomo: encabezados con filete doble dorado, primera letra iluminada en el contenido de journal (la parte más "prosa" de la app).
-
-Tono: seria/adulta, con peso de objeto físico, nunca infantil ni caricaturesca.
-
-## Anti-references
-
-- El dashboard SaaS genérico oscuro que tenía la app hasta ahora (slate + amber sin identidad propia).
-- El cliché de "IA cream default": fondo casi blanco (~#F4F1EA) + serif de alto contraste genérica (Playfair-like) + acento terracota. El pergamino de esta app debe leerse claramente envejecido/tostado, no como un blanco cálido disfrazado.
-- Textura de pergamino fotográfica/literal (imagen de "papel viejo" escaneada) — el envejecimiento se transmite con color, tipografía y filetes, no con una textura pegada encima.
-
-## Design Principles
-
-1. **Cada pantalla es una página del tomo, no una vista de dashboard.** Encabezados, filetes y jerarquía deben leerse como partes de un libro real, no como secciones de landing page.
-2. **El dorado es lámina, no texto.** Reservado para filetes, bordes, iconos y texto grande/decorativo — nunca para texto de cuerpo o etiquetas pequeñas (falla contraste WCAG por diseño; verificado, ~3:1 sobre pergamino).
-3. **Un solo elemento ornamental por vista.** El sistema es rico (color, tipografía, filetes) pero cada pantalla concreta gasta su "atrevimiento" en un solo lugar (la letra capital, el encabezado de capítulo), el resto queda disciplinado.
-4. **La app sigue siendo una herramienta de mesa de juego.** Legibilidad y velocidad de escaneo (fichas, tablas de habilidades, stats) priman sobre la ambientación cuando compiten.
-
-## Accessibility & Inclusion
-
-WCAG AA como mínimo (heredado del trabajo previo de accesibilidad de la app: foco visible, `aria-live` en toasts, roles ARIA en tabs). Todo el texto de cuerpo ≥4.5:1 sobre su fondo; el dorado, al no alcanzar ese ratio, se limita a usos no-textuales o texto grande/decorativo (≥3:1). `prefers-reduced-motion` respetado si se añade cualquier animación.
+Véanse la [guía de uso](USE_GUIDE.md) y el [sistema de diseño](DESIGN.md).

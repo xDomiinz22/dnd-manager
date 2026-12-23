@@ -1,17 +1,17 @@
-# D&D Manager
+# Umbral
 
-App web para gestionar grupos de **Dungeons & Dragons 5e** (sistema Foundry `dnd5e`): grupos, fichas de personaje importadas del export `.md` de Foundry, diarios (journals), mapas de campaña con pines, música ambiente y un chat en vivo con tiradas de dados 3D.
+Umbral reúne las herramientas de una mesa de **Dungeons & Dragons 5e**. Permite importar fichas de Foundry, escribir diarios, enlazar mapas, organizar la música y llevar el combate con chat y tiradas de dados 3D.
 
 - **Producción:** https://dnd-manager-web.vercel.app
 - **Repo:** privado en `github.com/xDomiinz22/dnd-manager`
 - **Estado:** desplegado y operativo.
-- **¿Buscas cómo usar la web (no cómo está hecha)?** Mira la [guía de uso](USE_GUIDE.md) — qué puede hacer un Master y qué puede hacer un jugador, sin detalles técnicos. Este README, en cambio, cubre arquitectura, stack y decisiones de implementación.
+- Consulta la [guía de uso](USE_GUIDE.md) para dirigir o jugar una partida y el [sistema de diseño](DESIGN.md) para desarrollar nuevas vistas.
 
 ---
 
 ## Arquitectura
 
-![Arquitectura de D&D Manager](docs/architecture.svg)
+![Arquitectura de Umbral](docs/architecture.svg)
 
 ### Flujos
 
@@ -59,7 +59,7 @@ Monorepo **pnpm** desplegado como **un solo proyecto en Vercel** (frontend está
 ├─ prisma/              → schema.prisma, migraciones, seed.ts, backfillWebp.ts (script one-off)
 ├─ fixtures/            → XxAlbertoPro01xX.md (ficha real de ejemplo para tests)
 ├─ vercel.json          → rewrites (/api/* → función, resto → SPA) + maxDuration + regions
-├─ PRODUCT.md/DESIGN.md → brief y sistema de diseño ("Tomo del Jugador", ver skill impeccable)
+├─ PRODUCT.md/DESIGN.md → producto y sistema de diseño de Umbral
 └─ docker-compose.yml   → SOLO Postgres local para desarrollo (no se despliega)
 ```
 

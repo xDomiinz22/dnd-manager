@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="680" height="510" viewBox="0 0 680 510" role="img" aria-labelledby="title desc">
-<title id="title">D&amp;D Manager architecture</title>
+<title id="title">Arquitectura de Umbral</title>
 <desc id="desc">A single Vercel deployment holds two services sharing one origin: a React + Vite frontend and an Express + Prisma backend. The player or Master's browser talks only to the frontend, which in turn calls the backend API and also embeds the YouTube player directly. The backend depends on two external services — Neon Postgres, which stores all data plus character/journal assets as bytes, and Google, which verifies login tokens.</desc>
 <style>
   text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }

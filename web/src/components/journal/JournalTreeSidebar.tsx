@@ -1,8 +1,9 @@
+import { ChevronDown, ChevronRight, FileText, ListTree, X } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useMemo, useState } from "react";
 import type { JournalTreeNode } from "@dnd-manager/shared";
 import { EmptyState } from "../ui/EmptyState";
 import { normalizeSearch } from "../../lib/text";
-import XIcon from "../icons/x-icon";
 
 interface JournalTreeSidebarProps {
   title: string;
@@ -34,60 +35,79 @@ export function JournalTreeSidebar({
   selectedId,
   onSelect,
 }: JournalTreeSidebarProps) {
+  const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const normalizedQuery = normalizeSearch(query.trim());
   const filteredNodes = useMemo(() => filterTree(nodes, normalizedQuery), [nodes, normalizedQuery]);
 
   return (
-    <div className="w-full shrink-0 rounded-sm border border-rule bg-parchment-panel p-3 sm:w-64">
-      <h2 className="mb-2 truncate font-display text-sm tracking-wide text-oxblood" title={title}>
-        {title}
-      </h2>
+    <aside className="panel journal-index min-w-0">
+      <button
+        type="button"
+        className="flex w-full items-center gap-2 p-4 text-sm font-medium md:hidden"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <Icon icon={ListTree} size={17} className="text-accent" /> Índice de páginas{" "}
+        <Icon icon={ChevronDown} size={16} className="ml-auto" />
+      </button>
+      <div
+        className={`max-h-[55vh] overflow-y-auto p-4 md:block md:max-h-[75vh] ${expanded ? "block" : "hidden"}`}
+      >
+        <h2 className="mb-3 truncate font-display text-base font-medium" title={title}>
+          {title}
+        </h2>
 
-      {nodes.length > 0 && (
-        <div className="relative mb-2">
-          <label htmlFor="journal-tree-search" className="sr-only">
-            Buscar sección
-          </label>
-          <input
-            id="journal-tree-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar sección..."
-            className="w-full rounded-sm border border-rule-strong bg-parchment px-3 py-1.5 pr-7 text-sm text-ink outline-none focus:border-oxblood"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Limpiar búsqueda"
-              className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-parchment-deep/60 hover:text-ink"
-            >
-              <XIcon size={12} />
-            </button>
-          )}
-        </div>
-      )}
-
-      {nodes.length === 0 ? (
-        <EmptyState title="Sin páginas todavía." />
-      ) : filteredNodes.length === 0 ? (
-        <p className="px-1.5 py-2 text-sm text-ink-muted">Sin resultados para «{query.trim()}».</p>
-      ) : (
-        <ul className="space-y-0.5">
-          {filteredNodes.map((node) => (
-            <TreeNode
-              key={node.id}
-              node={node}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              depth={0}
+        {nodes.length > 0 && (
+          <div className="relative mb-4">
+            <label htmlFor="journal-tree-search" className="sr-only">
+              Buscar sección
+            </label>
+            <input
+              id="journal-tree-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Buscar página…"
+              className="field pr-8 text-sm [&::-webkit-search-cancel-button]:hidden"
             />
-          ))}
-        </ul>
-      )}
-    </div>
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-1.5 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-layer/60 hover:text-ink"
+              >
+                <Icon icon={X} size={12} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {nodes.length === 0 ? (
+          <EmptyState title="Sin páginas todavía." />
+        ) : filteredNodes.length === 0 ? (
+          <p className="px-1.5 py-2 text-sm text-ink-muted">
+            Sin resultados para «{query.trim()}».
+          </p>
+        ) : (
+          <ul className="space-y-0.5">
+            {filteredNodes.map((node) => (
+              <TreeNode
+                key={node.id}
+                node={node}
+                selectedId={selectedId}
+                onSelect={(id) => {
+                  onSelect(id);
+                  setExpanded(false);
+                }}
+                depth={0}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </aside>
   );
 }
 
@@ -109,8 +129,8 @@ function TreeNode({
   return (
     <li>
       <div
-        className={`flex items-center gap-1 rounded-sm px-1.5 py-1 text-sm ${
-          isSelected ? "bg-parchment-deep text-oxblood" : "text-ink hover:bg-parchment-deep/60"
+        className={`flex items-center gap-2 rounded-sm px-1.5 py-2 text-sm ${
+          isSelected ? "bg-layer text-accent" : "text-ink hover:bg-layer/60"
         }`}
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
       >
@@ -119,15 +139,17 @@ function TreeNode({
             type="button"
             onClick={() => setOpen((v) => !v)}
             className="text-ink-muted hover:text-ink"
+            aria-expanded={open}
             aria-label={open ? "Colapsar" : "Expandir"}
           >
-            {open ? "▾" : "▸"}
+            <Icon icon={open ? ChevronDown : ChevronRight} size={15} />
           </button>
         ) : (
-          <span className="w-3" />
+          <Icon icon={FileText} size={14} className="opacity-70" />
         )}
         <button
           type="button"
+          aria-current={isSelected ? "page" : undefined}
           onClick={() => onSelect(node.id)}
           className="flex-1 truncate text-left"
         >
@@ -140,7 +162,7 @@ function TreeNode({
             open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
           }`}
         >
-          <ul className="overflow-hidden">
+          <ul inert={!open} className="overflow-hidden">
             {node.children.map((child) => (
               <TreeNode
                 key={child.id}

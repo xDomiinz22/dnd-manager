@@ -1,3 +1,5 @@
+import { Dices, X } from "lucide";
+import { Icon } from "../../components/ui/Icon";
 import { useState, type ReactNode } from "react";
 import type { AbilityKey, CharacterFull, CharacterRosterEntry } from "@dnd-manager/shared";
 import { useCharacter, useSetRollOverride } from "../characters/hooks";
@@ -16,7 +18,6 @@ import { ResourceAmountButton } from "../characters/ResourceAmountButton";
 import { EditableRollButton } from "../characters/EditableRollButton";
 import { PortraitCircle } from "../../components/character/PortraitCircle";
 import { toErrorMessage, useToast } from "../../components/ui/Toast";
-import XIcon from "../../components/icons/x-icon";
 import {
   ABILITY_FULL_LABELS,
   ABILITY_LABELS,
@@ -72,7 +73,7 @@ export function CharacterRollMenu({
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
         <p className="text-sm text-ink-muted">No tienes personajes en este grupo.</p>
-        <button type="button" onClick={onClose} className="text-sm text-oxblood hover:underline">
+        <button type="button" onClick={onClose} className="text-sm text-accent hover:underline">
           Volver al chat
         </button>
       </div>
@@ -83,7 +84,7 @@ export function CharacterRollMenu({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="mb-2 flex items-center justify-between">
-          <h3 className="font-display text-xs tracking-wide text-oxblood">Elige personaje</h3>
+          <h3 className="text-sm font-semibold text-accent">Elige personaje</h3>
           <button type="button" onClick={onClose} className="text-xs text-ink-muted hover:text-ink">
             Volver al chat
           </button>
@@ -94,7 +95,7 @@ export function CharacterRollMenu({
               <button
                 type="button"
                 onClick={() => setManualSelectedId(c.id)}
-                className="flex w-full items-center gap-2 rounded-sm border border-rule bg-parchment-panel px-2.5 py-2 text-left hover:border-rule-strong hover:bg-parchment-deep"
+                className="flex w-full items-center gap-2 rounded-sm border border-rule bg-surface px-2.5 py-2 text-left hover:border-rule-strong hover:bg-layer"
               >
                 <PortraitCircle url={c.portraitUrl} name={c.name} size={28} />
                 <span className="min-w-0 flex-1 truncate text-sm text-ink">{c.name}</span>
@@ -252,8 +253,8 @@ export function CharacterActionsPanel({
               role="tab"
               aria-selected={category === cat}
               onClick={() => setCategory(cat)}
-              className={`rounded-sm px-2 py-1 font-display text-xs tracking-wide ${
-                category === cat ? "bg-oxblood text-ivory" : "text-ink-muted hover:text-ink"
+              className={`rounded-sm px-2 py-2 text-xs font-medium ${
+                category === cat ? "bg-accent text-on-accent" : "text-ink-muted hover:text-ink"
               }`}
             >
               {CATEGORY_LABELS[cat]}
@@ -268,7 +269,7 @@ export function CharacterActionsPanel({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar..."
-              className="w-28 rounded-sm border border-rule-strong bg-parchment px-2 py-1 text-xs text-ink outline-none focus:border-oxblood"
+              className="w-28 rounded-sm border border-rule-strong bg-canvas px-2 py-1 text-xs text-ink outline-none focus:border-accent"
             />
             <button
               type="button"
@@ -279,7 +280,7 @@ export function CharacterActionsPanel({
               aria-label="Cerrar búsqueda"
               className="text-ink-muted hover:text-ink"
             >
-              <XIcon size={14} />
+              <Icon icon={X} size={14} />
             </button>
           </div>
         ) : (
@@ -288,7 +289,7 @@ export function CharacterActionsPanel({
             onClick={() => setSearchOpen(true)}
             aria-label="Buscar"
             title="Buscar entre hechizos, ataques y objetos"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-rule text-ink-muted hover:border-rule-strong hover:bg-parchment-deep hover:text-ink"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-rule text-ink-muted hover:border-rule-strong hover:bg-layer hover:text-ink"
           >
             <SearchIcon />
           </button>
@@ -549,7 +550,7 @@ function SearchResults({
       {actionMatches.map(({ action, index, label, category }) => (
         <li
           key={`${action.itemId}-${action.activityId}-${index}`}
-          className="rounded-sm border border-rule bg-parchment-panel px-2.5 py-2"
+          className="rounded-sm border border-rule bg-surface px-2.5 py-2"
         >
           <div className="mb-1 flex items-center justify-between gap-2">
             <span className="truncate text-sm text-ink">{label}</span>
@@ -645,7 +646,7 @@ function ActionList({
           // lista es estable (se recalcula entera cada vez, sin reordenar).
           <li
             key={`${action.itemId}-${action.activityId}-${index}`}
-            className="rounded-sm border border-rule bg-parchment-panel px-2.5 py-2"
+            className="rounded-sm border border-rule bg-surface px-2.5 py-2"
           >
             <div className="mb-1 truncate text-sm text-ink">{label}</div>
             <div className="flex flex-wrap gap-1.5">
@@ -689,9 +690,9 @@ function MoveButton({ text, onClick }: { text: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full rounded-sm border border-rule-strong px-2 py-1.5 text-left text-xs text-ink hover:border-rule-strong hover:bg-parchment-deep/40 hover:text-ink"
+      className="w-full rounded-sm border border-rule-strong px-2 py-1.5 text-left text-xs text-ink hover:border-rule-strong hover:bg-layer/40 hover:text-ink"
     >
-      🎲 {text}
+      <Icon icon={Dices} size={15} className="inline" /> {text}
     </button>
   );
 }

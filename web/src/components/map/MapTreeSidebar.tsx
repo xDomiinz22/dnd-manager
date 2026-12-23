@@ -1,3 +1,5 @@
+import { ChevronDown, ChevronRight, Earth, MapPin, Plus } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useMemo, useState } from "react";
 import type { MapSummary } from "@dnd-manager/shared";
 
@@ -42,21 +44,20 @@ export function MapTreeSidebar({
   }, [maps]);
 
   return (
-    <div className="w-full shrink-0 rounded-sm border border-rule bg-parchment-panel p-3 sm:w-48">
-      <h2 className="mb-2 font-display text-sm tracking-wide text-oxblood">Mapas</h2>
+    <div className="panel max-h-[45vh] w-full shrink-0 overflow-y-auto p-4 md:max-h-[70vh]">
+      <h2 className="mb-3 font-display text-lg font-medium">Mapas</h2>
 
       {world && (
         <button
           type="button"
           onClick={() => onSelect(world.id)}
-          className={`mb-1 flex w-full items-center gap-1.5 truncate rounded-sm px-1.5 py-1 text-left text-sm ${
+          className={`mb-1 flex w-full items-center gap-1.5 truncate rounded-sm px-2.5 py-2 text-left text-sm ${
             world.id === selectedMapId
-              ? "bg-parchment-deep text-oxblood"
-              : "text-ink hover:bg-parchment-deep/60"
+              ? "bg-accent/10 font-medium text-accent"
+              : "text-ink hover:bg-layer/60"
           }`}
         >
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-          {world.title}
+          <Icon icon={Earth} size={16} /> <span className="truncate">{world.title}</span>
         </button>
       )}
 
@@ -73,12 +74,8 @@ export function MapTreeSidebar({
       </ul>
 
       {isMaster && (
-        <button
-          type="button"
-          onClick={onAddMap}
-          className="mt-2 w-full rounded-sm border-t border-rule px-1.5 pt-2 text-left text-xs text-oxblood hover:text-oxblood-dark"
-        >
-          + Añadir mapa
+        <button type="button" onClick={onAddMap} className="btn btn-ghost mt-3 w-full">
+          <Icon icon={Plus} size={16} /> Añadir mapa
         </button>
       )}
     </div>
@@ -99,14 +96,15 @@ function ContinentSection({
   const [open, setOpen] = useState(true);
   return (
     <li>
-      <div className="flex items-center gap-1 px-1.5 py-1 text-sm font-semibold text-ink-muted">
+      <div className="mt-2 flex items-center gap-2 px-2 py-2 text-sm font-semibold text-ink-muted">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="text-gold hover:text-oxblood"
+          className="hover:text-accent"
+          aria-expanded={open}
           aria-label={open ? "Colapsar" : "Expandir"}
         >
-          {open ? "▾" : "▸"}
+          <Icon icon={open ? ChevronDown : ChevronRight} size={15} />
         </button>
         <span className="truncate">{label}</span>
       </div>
@@ -115,19 +113,20 @@ function ContinentSection({
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
         }`}
       >
-        <ul className="ml-2 overflow-hidden border-l border-rule pl-2">
+        <ul inert={!open} className="ml-2 overflow-hidden border-l border-rule pl-2">
           {maps.map((map) => (
             <li key={map.id}>
               <button
                 type="button"
                 onClick={() => onSelect(map.id)}
-                className={`w-full truncate rounded-sm px-1.5 py-1 text-left text-sm ${
+                className={`flex w-full items-center gap-1.5 truncate rounded-sm px-2.5 py-2 text-left text-sm ${
                   map.id === selectedMapId
-                    ? "bg-parchment-deep text-oxblood"
-                    : "text-ink hover:bg-parchment-deep/60"
+                    ? "bg-accent/10 font-medium text-accent"
+                    : "text-ink hover:bg-layer/60"
                 }`}
               >
-                {map.title}
+                <Icon icon={MapPin} size={14} />
+                <span className="truncate">{map.title}</span>
               </button>
             </li>
           ))}

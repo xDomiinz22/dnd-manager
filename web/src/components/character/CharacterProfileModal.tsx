@@ -1,9 +1,10 @@
+import { X } from "lucide";
+import { Icon } from "../ui/Icon";
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCharacter } from "../../features/characters/hooks";
 import { useModalTransition } from "../../lib/useMountTransition";
 import { PortraitCircle } from "./PortraitCircle";
-import XIcon from "../icons/x-icon";
 
 const MODAL_TRANSITION_MS = 150;
 
@@ -51,7 +52,7 @@ export function CharacterProfileModal() {
         aria-modal="true"
         aria-label={data ? `Perfil de ${data.character.name}` : "Perfil de personaje"}
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full max-w-sm rounded-sm border border-rule/70 bg-parchment-panel/60 p-8 text-center shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 sm:max-w-md sm:p-10 ${
+        className={`relative w-full max-w-sm rounded-sm border border-rule/70 bg-surface/60 p-8 text-center shadow-2xl backdrop-blur-xl transition-[opacity,transform] duration-150 sm:max-w-md sm:p-10 ${
           visible ? "scale-100 opacity-100" : "scale-95 opacity-0"
         }`}
       >
@@ -59,15 +60,15 @@ export function CharacterProfileModal() {
           type="button"
           onClick={close}
           aria-label="Cerrar"
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-parchment-deep/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oxblood"
+          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-layer/60 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <XIcon size={16} />
+          <Icon icon={X} size={16} />
         </button>
 
         {isLoading || !data ? (
           <div className="animate-pulse">
-            <div className="mx-auto h-36 w-36 rounded-full bg-parchment-deep/60 sm:h-44 sm:w-44" />
-            <div className="mx-auto mt-4 h-6 w-36 rounded-sm bg-parchment-deep/60" />
+            <div className="mx-auto h-36 w-36 rounded-full bg-layer/60 sm:h-44 sm:w-44" />
+            <div className="mx-auto mt-4 h-6 w-36 rounded-sm bg-layer/60" />
           </div>
         ) : (
           <>
@@ -78,7 +79,7 @@ export function CharacterProfileModal() {
                 sizeClassName="h-36 w-36 sm:h-44 sm:w-44"
               />
             </div>
-            <h1 className="mt-4 font-display text-xl tracking-wide text-oxblood sm:text-2xl">
+            <h1 className="mt-4 font-display text-xl tracking-wide text-accent sm:text-2xl">
               {data.character.name}
             </h1>
             <p className="mt-2 text-sm text-ink-muted">
