@@ -46,6 +46,11 @@ const EMPTY_ENEMY: CreateEnemyInput = {
   quickAttacks: [],
 };
 
+// Un campo vacío es "sin valor" (null, que también lo borra al editar), no NaN.
+function toOptionalNumber(value: string | number | null | undefined): number | null {
+  return value == null || value === "" ? null : Number(value);
+}
+
 export function GroupEnemiesPage() {
   const { id } = useParams<{ id: string }>();
   const groupId = id!;
@@ -299,7 +304,6 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
     createEnemy.mutate(
       {
         ...values,
-        armorClass: values.armorClass || undefined,
         quickAttacks: values.quickAttacks.map((a) => ({
           ...a,
           damageFormula: a.damageFormula || null,
@@ -329,7 +333,7 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
           label="CA"
           type="number"
           error={errors.armorClass?.message}
-          {...register("armorClass", { valueAsNumber: true })}
+          {...register("armorClass", { setValueAs: toOptionalNumber })}
         />
         <TextField
           label="Bono iniciativa"
@@ -426,7 +430,6 @@ function EditEnemyPanel({
     updateEnemy.mutate(
       {
         ...values,
-        armorClass: values.armorClass || undefined,
         quickAttacks: values.quickAttacks.map((a) => ({
           ...a,
           damageFormula: a.damageFormula || null,
@@ -493,7 +496,7 @@ function EditEnemyPanel({
             label="CA"
             type="number"
             error={errors.armorClass?.message}
-            {...register("armorClass", { valueAsNumber: true })}
+            {...register("armorClass", { setValueAs: toOptionalNumber })}
           />
           <TextField
             label="Bono iniciativa"

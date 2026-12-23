@@ -83,7 +83,8 @@ export function GroupMusicPage() {
     data.playlists.forEach((pl) => syncRef.current(pl));
   }, [data, groupId, player.groupId]);
 
-  if (isError) {
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if (isError && !data) {
     return <div className="page text-danger">{(error as Error).message}</div>;
   }
 

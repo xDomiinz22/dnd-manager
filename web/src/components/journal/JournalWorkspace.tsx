@@ -9,7 +9,6 @@ import type {
 } from "@dnd-manager/shared";
 import { useJournalPage } from "../../features/journal/hooks";
 import { buildTitleIndex } from "../../features/journal/render";
-import { ApiError } from "../../lib/api";
 import { ChapterHeading } from "../ui/ChapterHeading";
 import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/Button";
@@ -24,7 +23,8 @@ import { NewJournalPageForm } from "./NewJournalPageForm";
 interface JournalWorkspaceProps {
   title: string;
   root: string;
-  journal?: Journal;
+  /** null: el diario aún no tiene páginas; undefined: no se ha podido cargar. */
+  journal: Journal | null | undefined;
   error: Error | null;
   importGroupId?: string;
   create: (input: CreateJournalPageInput) => Promise<Page>;
@@ -55,8 +55,8 @@ export function JournalWorkspace({
   const selectedId = pageId ?? journal?.pages[0]?.id ?? null;
   const { data: page, isLoading } = useJournalPage(selectedId);
 
-  // La API crea el diario al guardar la primera nota de un grupo nuevo.
-  if (error && !(error instanceof ApiError && error.code === "JOURNAL_NOT_FOUND")) {
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if (error && journal === undefined) {
     return <EmptyState title="No se ha podido abrir el diario" description={error.message} />;
   }
 

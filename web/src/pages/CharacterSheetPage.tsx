@@ -105,7 +105,8 @@ export function CharacterSheetPage() {
       </div>
     );
   }
-  if (isError) {
+  // Con datos en caché, un refresco fallido no debe tapar la página ni sus formularios.
+  if (isError && !data) {
     return <div className="page page-narrow text-danger">{(error as Error).message}</div>;
   }
   if (!data) return null;
