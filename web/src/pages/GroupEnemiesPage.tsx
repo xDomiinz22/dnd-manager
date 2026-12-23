@@ -3,7 +3,7 @@ import { Icon } from "../components/ui/Icon";
 import { normalizeSearch } from "../lib/text";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createEnemySchema,
@@ -49,6 +49,11 @@ const EMPTY_ENEMY: CreateEnemyInput = {
 // Un campo vacío es "sin valor" (null, que también lo borra al editar), no NaN.
 function toOptionalNumber(value: string | number | null | undefined): number | null {
   return value == null || value === "" ? null : Number(value);
+}
+
+/** El daño es opcional: vacío se guarda como null. */
+function toOptionalFormula(value: string | null | undefined): string | null {
+  return value?.trim() || null;
 }
 
 export function GroupEnemiesPage() {
@@ -232,12 +237,14 @@ export function GroupEnemiesPage() {
 
 function QuickAttackFields({
   register,
+  errors,
   fields,
   append,
   remove,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   register: any;
+  errors: FieldErrors<CreateEnemyInput>["quickAttacks"];
   fields: { id: string }[];
   append: (v: { name: string; attackFormula: string; damageFormula: string | null }) => void;
   remove: (index: number) => void;
@@ -246,39 +253,62 @@ function QuickAttackFields({
     <div className="mb-4">
       <p className="mb-1 text-sm text-ink-muted">Ataques</p>
       <div className="space-y-2">
-        {fields.map((field, index) => (
-          <div key={field.id} className="flex flex-wrap items-end gap-2">
-            <TextField
-              label="Nombre"
-              hideLabel
-              placeholder="Nombre"
-              wrapperClassName="mb-0 flex-1 min-w-[8rem]"
-              {...register(`quickAttacks.${index}.name` as const)}
-            />
-            <TextField
-              label="Ataque"
-              hideLabel
-              placeholder="1d20+4"
-              wrapperClassName="mb-0 w-24"
-              {...register(`quickAttacks.${index}.attackFormula` as const)}
-            />
-            <TextField
-              label="Daño"
-              hideLabel
-              placeholder="1d8+2"
-              wrapperClassName="mb-0 w-24"
-              {...register(`quickAttacks.${index}.damageFormula` as const)}
-            />
-            <Button variant="danger" aria-label="Quitar ataque" onClick={() => remove(index)}>
-              <Icon icon={X} size={14} />
-            </Button>
-          </div>
-        ))}
+        {fields.map((field, index) => {
+          const error = errors?.[index];
+          const messages = [error?.name, error?.attackFormula, error?.damageFormula].flatMap(
+            (e) => e?.message ?? [],
+          );
+          const errorId = `${field.id}-error`;
+          const describedBy = messages.length > 0 ? errorId : undefined;
+          return (
+            <div key={field.id}>
+              <div className="flex flex-wrap items-end gap-2">
+                <TextField
+                  label="Nombre"
+                  hideLabel
+                  placeholder="Nombre"
+                  wrapperClassName="mb-0 flex-1 min-w-[8rem]"
+                  aria-invalid={!!error?.name}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.name` as const)}
+                />
+                <TextField
+                  label="Ataque"
+                  hideLabel
+                  placeholder="1d20+4"
+                  wrapperClassName="mb-0 w-24"
+                  aria-invalid={!!error?.attackFormula}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.attackFormula` as const)}
+                />
+                <TextField
+                  label="Daño (opcional)"
+                  hideLabel
+                  placeholder="1d8+2"
+                  wrapperClassName="mb-0 w-24"
+                  aria-invalid={!!error?.damageFormula}
+                  aria-describedby={describedBy}
+                  {...register(`quickAttacks.${index}.damageFormula` as const, {
+                    setValueAs: toOptionalFormula,
+                  })}
+                />
+                <Button variant="danger" aria-label="Quitar ataque" onClick={() => remove(index)}>
+                  <Icon icon={X} size={14} />
+                </Button>
+              </div>
+              {messages.length > 0 && (
+                <p id={errorId} className="mt-1 text-sm text-danger">
+                  {[...new Set(messages)].join(". ")}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       <Button
         variant="ghost"
         className="mt-2"
-        onClick={() => append({ name: "", attackFormula: "1d20", damageFormula: "" })}
+        onClick={() => append({ name: "", attackFormula: "1d20", damageFormula: null })}
       >
         + Añadir ataque
       </Button>
@@ -301,22 +331,13 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
   const { fields, append, remove } = useFieldArray({ control, name: "quickAttacks" });
 
   function onSubmit(values: CreateEnemyInput) {
-    createEnemy.mutate(
-      {
-        ...values,
-        quickAttacks: values.quickAttacks.map((a) => ({
-          ...a,
-          damageFormula: a.damageFormula || null,
-        })),
+    createEnemy.mutate(values, {
+      onSuccess: () => {
+        toast.success("Enemigo creado.");
+        onDone();
       },
-      {
-        onSuccess: () => {
-          toast.success("Enemigo creado.");
-          onDone();
-        },
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo crear el enemigo.")),
-      },
-    );
+      onError: (err) => toast.error(toErrorMessage(err, "No se pudo crear el enemigo.")),
+    });
   }
 
   return (
@@ -342,7 +363,13 @@ function QuickCreateForm({ groupId, onDone }: { groupId: string; onDone: () => v
           {...register("initiativeBonus", { valueAsNumber: true })}
         />
       </div>
-      <QuickAttackFields register={register} fields={fields} append={append} remove={remove} />
+      <QuickAttackFields
+        register={register}
+        errors={errors.quickAttacks}
+        fields={fields}
+        append={append}
+        remove={remove}
+      />
       <Button type="submit" isLoading={createEnemy.isPending} loadingText="Creando...">
         Crear
       </Button>
@@ -427,19 +454,10 @@ function EditEnemyPanel({
   });
 
   function onSubmit(values: CreateEnemyInput) {
-    updateEnemy.mutate(
-      {
-        ...values,
-        quickAttacks: values.quickAttacks.map((a) => ({
-          ...a,
-          damageFormula: a.damageFormula || null,
-        })),
-      },
-      {
-        onSuccess: () => toast.success("Enemigo actualizado."),
-        onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar el enemigo.")),
-      },
-    );
+    updateEnemy.mutate(values, {
+      onSuccess: () => toast.success("Enemigo actualizado."),
+      onError: (err) => toast.error(toErrorMessage(err, "No se pudo actualizar el enemigo.")),
+    });
   }
 
   function onSubmitMd(values: ImportEnemyMdInput) {
@@ -505,7 +523,13 @@ function EditEnemyPanel({
             {...register("initiativeBonus", { valueAsNumber: true })}
           />
         </div>
-        <QuickAttackFields register={register} fields={fields} append={append} remove={remove} />
+        <QuickAttackFields
+          register={register}
+          errors={errors.quickAttacks}
+          fields={fields}
+          append={append}
+          remove={remove}
+        />
         <Button type="submit" isLoading={updateEnemy.isPending} loadingText="Guardando...">
           Guardar cambios
         </Button>
